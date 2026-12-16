@@ -47,7 +47,7 @@ export function extra(skin, top, hair = 'none', hairColor = LINE, pants = '#4A55
 }
 
 // ---------- arm poses (left arm, offsets from shoulder; right arm is mirrored) ----------
-const ARMS = {
+export const ARMS = {
   down: [[-14, 58], [-10, 112]],
   hips: [[-50, 42], [-12, 92]],
   up: [[-40, -50], [-58, -112]],
@@ -57,6 +57,20 @@ const ARMS = {
   wave: [[-46, -30], [-40, -100]],
   none: null,
 };
+
+// ---------- animation helpers ----------
+export const clamp = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v));
+export const span = (t, a, b) => clamp((t - a) / (b - a));
+export const easeOut = (k) => 1 - Math.pow(1 - k, 3);
+export const easeInOut = (k) => (k < 0.5 ? 4 * k * k * k : 1 - Math.pow(-2 * k + 2, 3) / 2);
+export const easeBack = (k) => { const c = 1.70158; return 1 + (c + 1) * Math.pow(k - 1, 3) + c * Math.pow(k - 1, 2); };
+export const mix = (a, b, k) => a + (b - a) * k;
+// Blend two arm poses (preset names or raw [[elbow],[hand]] arrays). Returns { arms, armsR } as raw arrays.
+export function poseBlend(a, b, k) {
+  const get = (p, m) => { const v = typeof p === 'string' ? ARMS[p] : p; return m && typeof p === 'string' ? v.map(([x, y]) => [-x, y]) : v; };
+  const blend = (m) => get(a, m).map((pt, i) => [mix(pt[0], get(b, m)[i][0], k), mix(pt[1], get(b, m)[i][1], k)]);
+  return { arms: blend(false), armsR: blend(true) };
+}
 
 const tube = (pts, color, w) => {
   const d = 'M ' + pts.map((p) => p.join(',')).join(' L ');
@@ -199,7 +213,7 @@ function face(c, expr, look = [0, 0], o = {}) {
       s += stroke('M -12,46 q 4,-6 8,0 t 8,0 t 8,0', 5, lips);
       break;
   }
-  if (o.sweat) s += `<path d="M 84,-58 Q 98,-30 88,-22 Q 74,-20 76,-34 Q 78,-46 84,-58 Z" fill="#8FD3FF" stroke="${LINE}" stroke-width="4"/>`;
+  if (o.sweat) s += `<path transform="translate(0,${o.sweatDy || 0})" d="M 84,-58 Q 98,-30 88,-22 Q 74,-20 76,-34 Q 78,-46 84,-58 Z" fill="#8FD3FF" stroke="${LINE}" stroke-width="4"/>`;
   if (o.blush) s += `<ellipse cx="-62" cy="24" rx="16" ry="9" fill="#FF9E8A" opacity=".6"/><ellipse cx="62" cy="24" rx="16" ry="9" fill="#FF9E8A" opacity=".6"/>`;
   if (expr === 'shiver' || o.shiver) s += stroke('M -112,-20 l 8,-8 l 8,8 l 8,-8', 4) + stroke('M 88,-20 l 8,-8 l 8,8 l 8,-8', 4) + stroke('M -110,20 l 8,-8 l 8,8', 4) + stroke('M 94,20 l 8,-8 l 8,8', 4);
   if (c.glasses) s += `<g fill="none" stroke="${LINE}" stroke-width="5"><circle cx="${L[0]}" cy="${ey}" r="28"/><circle cx="${R[0]}" cy="${ey}" r="28"/><path d="M ${L[0] + 28},${ey} L ${R[0] - 28},${ey}"/></g>`;
@@ -245,7 +259,10 @@ export function head(c, expr = 'confident', look = [0, 0], o = {}) {
     `<rect x="${-w / 2}" y="-80" width="${w}" height="160" rx="72" fill="${c.skin}"/>` +
     `<g clip-path="url(#${clip})"><ellipse cx="96" cy="30" rx="64" ry="130" fill="${shade(c.skin, 0.9)}"/><ellipse cx="-50" cy="-62" rx="40" ry="14" fill="#fff" opacity=".35"/></g>` +
     `<rect x="${-w / 2}" y="-80" width="${w}" height="160" rx="72" fill="none" stroke="${LINE}" stroke-width="${SW}"/>` +
-    face(c, expr, look, o) + hair(c);
+    face(c, expr, look, o) +
+    (o.blink ? `<g clip-path="url(#${clip})"><g><clipPath id="${clip}e"><rect x="-90" y="-36" width="180" height="62"/></clipPath></g><g clip-path="url(#${clip}e)"><rect x="${-w / 2}" y="-80" width="${w}" height="160" fill="${c.skin}"/><ellipse cx="96" cy="30" rx="64" ry="130" fill="${shade(c.skin, 0.9)}"/></g></g>` +
+      stroke('M -52,0 Q -38,10 -24,0', 7) + stroke('M 24,0 Q 38,10 52,0', 7) : '') +
+    hair(c);
 }
 
 // Full character. Returns { svg, hands: [[x,y]...] in parent coordinates }.
@@ -278,7 +295,11 @@ export const DEFS = `<defs>
 <radialGradient id="vig" cx="50%" cy="50%" r="75%"><stop offset="60%" stop-color="#000" stop-opacity="0"/><stop offset="100%" stop-color="#1a0f0a" stop-opacity=".32"/></radialGradient>
 </defs>`;
 
-export function frame(body, w = 1920, h = 1080, vignette = true) {
+export function frame(body, w = 1920, h = 1080, vignette = true, cam = null) {
+  if (cam) {
+    const { z = 1, cx = w / 2, cy = h / 2, dx = 0, dy = 0 } = cam;
+    body = `<g transform="translate(${cx + dx},${cy + dy}) scale(${z}) translate(${-cx},${-cy})">${body}</g>`;
+  }
   return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${w} ${h}" width="${w}" height="${h}">${DEFS}${body}` +
     (vignette ? `<rect width="${w}" height="${h}" fill="url(#vig)"/>` : '') + `</svg>`;
 }

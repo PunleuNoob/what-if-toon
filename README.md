@@ -35,3 +35,15 @@ node pebble/render.mjs out
 ```
 
 Pass shot names after the folder to render only those, e.g. `node pebble/render.mjs out shot-17-bathroom-door`.
+
+## Code-drawn clips
+
+Each shot in `pebble/shots.mjs` is a function of time, and `TIMING` gives its start and length
+in the narration. Render MP4 clips (1920×1080, 30 fps) with the matching narration under each,
+plus a preview reel:
+
+```bash
+node pebble/animate.mjs clips --audio path/to/narration.mp3
+```
+
+Leave out `--audio` for silent clips; add shot names to render only those.
