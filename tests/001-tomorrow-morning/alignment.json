@@ -1,0 +1,558 @@
+{
+ "duration": 155.17000000000002,
+ "segments": [
+  {
+   "t0": 0.0,
+   "t1": 2.16,
+   "text": "Tomorrow morning,",
+   "a0": 0.0,
+   "a1": 1.027
+  },
+  {
+   "t0": 2.16,
+   "t1": 5.1,
+   "text": "every human on Earth loses the ability to breathe air.",
+   "a0": 1.027,
+   "a1": 6.277
+  },
+  {
+   "t0": 5.1,
+   "t1": 6.66,
+   "text": "Your chest rises,",
+   "a0": 6.277,
+   "a1": 7.517
+  },
+  {
+   "t0": 6.66,
+   "t1": 7.98,
+   "text": "air rushes in,",
+   "a0": 7.517,
+   "a1": 9.111
+  },
+  {
+   "t0": 7.98,
+   "t1": 11.78,
+   "text": "but it's like breathing through a pillow.",
+   "a0": 9.111,
+   "a1": 12.823
+  },
+  {
+   "t0": 11.78,
+   "t1": 13.62,
+   "text": "Overnight, your lungs have started working",
+   "a0": 12.823,
+   "a1": 15.419
+  },
+  {
+   "t0": 13.62,
+   "t1": 15.54,
+   "text": "like a fish's gills.",
+   "a0": 15.419,
+   "a1": 17.03
+  },
+  {
+   "t0": 15.54,
+   "t1": 17.62,
+   "text": "They can pull oxygen out of water",
+   "a0": 17.03,
+   "a1": 19.411
+  },
+  {
+   "t0": 17.62,
+   "t1": 19.86,
+   "text": "and only out of water.",
+   "a0": 19.411,
+   "a1": 21.607
+  },
+  {
+   "t0": 19.86,
+   "t1": 21.84,
+   "text": "The only way to survive",
+   "a0": 21.607,
+   "a1": 22.976
+  },
+  {
+   "t0": 21.84,
+   "t1": 24.48,
+   "text": "is to keep your lungs submerged.",
+   "a0": 22.976,
+   "a1": 24.757
+  },
+  {
+   "t0": 24.48,
+   "t1": 26.34,
+   "text": "You have about 90 seconds",
+   "a0": 24.757,
+   "a1": 26.911
+  },
+  {
+   "t0": 26.34,
+   "t1": 28.14,
+   "text": "before you black out.",
+   "a0": 26.911,
+   "a1": 29.755
+  },
+  {
+   "t0": 28.14,
+   "t1": 30.06,
+   "text": "The nearest water",
+   "a0": 29.755,
+   "a1": 30.506
+  },
+  {
+   "t0": 30.06,
+   "t1": 32.12,
+   "text": "is in your bathroom.",
+   "a0": 30.506,
+   "a1": 33.932
+  },
+  {
+   "t0": 32.12,
+   "t1": 34.9,
+   "text": "And the rest of humanity is about to find out",
+   "a0": 33.932,
+   "a1": 36.322
+  },
+  {
+   "t0": 34.9,
+   "t1": 38.22,
+   "text": "exactly how far they live from a river.",
+   "a0": 36.322,
+   "a1": 40.026
+  },
+  {
+   "t0": 38.22,
+   "t1": 40.42,
+   "text": "The first 90 seconds",
+   "a0": 40.026,
+   "a1": 41.251
+  },
+  {
+   "t0": 40.42,
+   "t1": 42.34,
+   "text": "decide everything.",
+   "a0": 41.251,
+   "a1": 43.629
+  },
+  {
+   "t0": 42.34,
+   "t1": 44.2,
+   "text": "Most adults can hold their breath",
+   "a0": 43.629,
+   "a1": 45.648
+  },
+  {
+   "t0": 44.2,
+   "t1": 46.74,
+   "text": "for 30 seconds to a minute and a half,",
+   "a0": 45.648,
+   "a1": 48.219
+  },
+  {
+   "t0": 46.74,
+   "t1": 48.78,
+   "text": "so billions of people do the same thing",
+   "a0": 48.219,
+   "a1": 50.748
+  },
+  {
+   "t0": 48.78,
+   "t1": 50.48,
+   "text": "at the same moment.",
+   "a0": 50.748,
+   "a1": 52.559
+  },
+  {
+   "t0": 50.48,
+   "t1": 52.54,
+   "text": "They run for the bathtub.",
+   "a0": 52.559,
+   "a1": 54.113
+  },
+  {
+   "t0": 52.54,
+   "t1": 54.02,
+   "text": "And then,",
+   "a0": 54.113,
+   "a1": 54.617
+  },
+  {
+   "t0": 54.02,
+   "t1": 56.56,
+   "text": "they discover the first rule of this new world:",
+   "a0": 54.617,
+   "a1": 58.162
+  },
+  {
+   "t0": 56.56,
+   "t1": 59.04,
+   "text": "Still water runs out.",
+   "a0": 58.162,
+   "a1": 60.572
+  },
+  {
+   "t0": 59.04,
+   "t1": 62.16,
+   "text": "A full bathtub holds about 150 liters,",
+   "a0": 60.572,
+   "a1": 63.104
+  },
+  {
+   "t0": 62.16,
+   "t1": 64.14,
+   "text": "and at room temperature,",
+   "a0": 63.104,
+   "a1": 64.346
+  },
+  {
+   "t0": 64.14,
+   "t1": 67.44,
+   "text": "that water carries less than 1 liter of oxygen.",
+   "a0": 64.346,
+   "a1": 68.291
+  },
+  {
+   "t0": 67.44,
+   "t1": 69.18,
+   "text": "A resting human",
+   "a0": 68.291,
+   "a1": 69.228
+  },
+  {
+   "t0": 69.18,
+   "t1": 71.78,
+   "text": "burns through that in about three minutes.",
+   "a0": 69.228,
+   "a1": 72.699
+  },
+  {
+   "t0": 71.78,
+   "t1": 73.34,
+   "text": "To stay alive,",
+   "a0": 72.699,
+   "a1": 73.492
+  },
+  {
+   "t0": 73.34,
+   "t1": 75.53999999999999,
+   "text": "you need water that keeps moving:",
+   "a0": 73.492,
+   "a1": 75.96
+  },
+  {
+   "t0": 75.53999999999999,
+   "t1": 76.48,
+   "text": "a shower,",
+   "a0": 75.96,
+   "a1": 76.948
+  },
+  {
+   "t0": 76.48,
+   "t1": 77.38,
+   "text": "a hose,",
+   "a0": 76.948,
+   "a1": 78.1
+  },
+  {
+   "t0": 77.38,
+   "t1": 78.66,
+   "text": "a river.",
+   "a0": 78.1,
+   "a1": 79.171
+  },
+  {
+   "t0": 78.66,
+   "t1": 81.36,
+   "text": "Traffic stops on every bridge on Earth.",
+   "a0": 79.171,
+   "a1": 81.35
+  },
+  {
+   "t0": 81.36,
+   "t1": 83.7,
+   "text": "Drivers leap into rivers below.",
+   "a0": 81.35,
+   "a1": 83.743
+  },
+  {
+   "t0": 83.7,
+   "t1": 85.86,
+   "text": "Office workers on the 40th floor",
+   "a0": 83.743,
+   "a1": 85.94
+  },
+  {
+   "t0": 85.86,
+   "t1": 89.8,
+   "text": "discover that the nearest water is 40 floors down.",
+   "a0": 85.94,
+   "a1": 90.628
+  },
+  {
+   "t0": 89.8,
+   "t1": 91.9,
+   "text": "Emergency services",
+   "a0": 90.628,
+   "a1": 91.854
+  },
+  {
+   "t0": 91.9,
+   "t1": 93.72,
+   "text": "are overwhelmed in minutes.",
+   "a0": 91.854,
+   "a1": 94.472
+  },
+  {
+   "t0": 93.72,
+   "t1": 95.47999999999999,
+   "text": "Without their workers,",
+   "a0": 94.472,
+   "a1": 95.557
+  },
+  {
+   "t0": 95.47999999999999,
+   "t1": 97.75999999999999,
+   "text": "the city's water pumps start to stop.",
+   "a0": 95.557,
+   "a1": 98.138
+  },
+  {
+   "t0": 97.75999999999999,
+   "t1": 99.3,
+   "text": "When the pumps stop,",
+   "a0": 98.138,
+   "a1": 99.825
+  },
+  {
+   "t0": 99.3,
+   "t1": 100.78,
+   "text": "the taps run dry.",
+   "a0": 99.825,
+   "a1": 101.068
+  },
+  {
+   "t0": 100.78,
+   "t1": 102.53999999999999,
+   "text": "The modern city,",
+   "a0": 101.068,
+   "a1": 102.815
+  },
+  {
+   "t0": 102.53999999999999,
+   "t1": 104.82,
+   "text": "built to keep water out,",
+   "a0": 102.815,
+   "a1": 104.603
+  },
+  {
+   "t0": 104.82,
+   "t1": 106.5,
+   "text": "becomes a trap.",
+   "a0": 104.603,
+   "a1": 106.549
+  },
+  {
+   "t0": 106.5,
+   "t1": 108.32,
+   "text": "But people are clever.",
+   "a0": 106.549,
+   "a1": 107.958
+  },
+  {
+   "t0": 108.32,
+   "t1": 110.28,
+   "text": "Fire hydrants become breathing stations,",
+   "a0": 107.958,
+   "a1": 110.756
+  },
+  {
+   "t0": 110.28,
+   "t1": 111.24000000000001,
+   "text": "fountains,",
+   "a0": 110.756,
+   "a1": 111.404
+  },
+  {
+   "t0": 111.24000000000001,
+   "t1": 112.2,
+   "text": "car washes,",
+   "a0": 111.404,
+   "a1": 112.053
+  },
+  {
+   "t0": 112.2,
+   "t1": 113.18,
+   "text": "aquariums,",
+   "a0": 112.053,
+   "a1": 112.874
+  },
+  {
+   "t0": 113.18,
+   "t1": 114.34,
+   "text": "garden ponds\u2014",
+   "a0": 112.874,
+   "a1": 114.034
+  },
+  {
+   "t0": 114.34,
+   "t1": 116.52000000000001,
+   "text": "anything with moving water",
+   "a0": 114.034,
+   "a1": 115.692
+  },
+  {
+   "t0": 116.52000000000001,
+   "t1": 118.2,
+   "text": "becomes a lifeboat.",
+   "a0": 115.692,
+   "a1": 118.803
+  },
+  {
+   "t0": 118.2,
+   "t1": 119.38,
+   "text": "Wait,",
+   "a0": 118.803,
+   "a1": 119.092
+  },
+  {
+   "t0": 119.38,
+   "t1": 121.4,
+   "text": "it gets even stranger.",
+   "a0": 119.092,
+   "a1": 121.418
+  },
+  {
+   "t0": 121.4,
+   "t1": 123.32,
+   "text": "Cold water holds far more oxygen",
+   "a0": 121.418,
+   "a1": 123.365
+  },
+  {
+   "t0": 123.32,
+   "t1": 124.92,
+   "text": "than warm water.",
+   "a0": 123.365,
+   "a1": 124.645
+  },
+  {
+   "t0": 124.92,
+   "t1": 127.72,
+   "text": "A 5 degrees Celsius lake",
+   "a0": 124.645,
+   "a1": 126.339
+  },
+  {
+   "t0": 127.72,
+   "t1": 130.12,
+   "text": "carries about 70 percent more oxygen",
+   "a0": 126.339,
+   "a1": 129.195
+  },
+  {
+   "t0": 130.12,
+   "t1": 132.98,
+   "text": "than a 30 degrees Celsius tropical river.",
+   "a0": 129.195,
+   "a1": 131.834
+  },
+  {
+   "t0": 132.98,
+   "t1": 134.38,
+   "text": "So for once,",
+   "a0": 131.834,
+   "a1": 132.974
+  },
+  {
+   "t0": 134.38,
+   "t1": 136.14,
+   "text": "people in Norway breathe easier",
+   "a0": 132.974,
+   "a1": 134.632
+  },
+  {
+   "t0": 136.14,
+   "t1": 137.84,
+   "text": "than people in Bangkok.",
+   "a0": 134.632,
+   "a1": 136.653
+  },
+  {
+   "t0": 137.84,
+   "t1": 139.46,
+   "text": "There's a catch.",
+   "a0": 136.653,
+   "a1": 138.04
+  },
+  {
+   "t0": 139.46,
+   "t1": 141.07999999999998,
+   "text": "Water pulls heat out of your body",
+   "a0": 138.04,
+   "a1": 140.303
+  },
+  {
+   "t0": 141.07999999999998,
+   "t1": 143.7,
+   "text": "about 25 times faster than air.",
+   "a0": 140.303,
+   "a1": 142.105
+  },
+  {
+   "t0": 143.7,
+   "t1": 145.8,
+   "text": "The cold water that feeds your lungs",
+   "a0": 142.105,
+   "a1": 145.348
+  },
+  {
+   "t0": 145.8,
+   "t1": 148.16,
+   "text": "is also trying to freeze you.",
+   "a0": 145.348,
+   "a1": 146.837
+  },
+  {
+   "t0": 148.16,
+   "t1": 149.62,
+   "text": "By midnight,",
+   "a0": 146.837,
+   "a1": 148.933
+  },
+  {
+   "t0": 149.62,
+   "t1": 151.42000000000002,
+   "text": "the survivors are the ones",
+   "a0": 148.933,
+   "a1": 150.441
+  },
+  {
+   "t0": 151.42000000000002,
+   "t1": 153.1,
+   "text": "who found the perfect water:",
+   "a0": 150.441,
+   "a1": 152.904
+  },
+  {
+   "t0": 153.1,
+   "t1": 154.0,
+   "text": "cool,",
+   "a0": 152.904,
+   "a1": 153.152
+  },
+  {
+   "t0": 154.0,
+   "t1": 154.7,
+   "text": "clean,",
+   "a0": 153.152,
+   "a1": 153.654
+  },
+  {
+   "t0": 154.7,
+   "t1": 156.14,
+   "text": "and always flowing.",
+   "a0": 153.654,
+   "a1": 155.17
+  }
+ ]
+}

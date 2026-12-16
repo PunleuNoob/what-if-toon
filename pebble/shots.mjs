@@ -12,11 +12,11 @@ export const TIMING = {
 const shakeAt = (t, a, b, amp = 8) => (t > a && t < b ? Math.sin(t * 90) * amp * (1 - span(t, a, b)) : 0);
 
 const { hero, parent, rival, coach, friend } = CAST;
-const lg = (id, stops, x2 = 0, y2 = 1) =>
+export const lg = (id, stops, x2 = 0, y2 = 1) =>
   `<linearGradient id="${id}" x1="0" y1="0" x2="${x2}" y2="${y2}">${stops.map(([o, c, a = 1]) => `<stop offset="${o}" stop-color="${c}" stop-opacity="${a}"/>`).join('')}</linearGradient>`;
-const P = (d, fill, sw = 6, extra = '') => `<path d="${d}" fill="${fill}" stroke="${LINE}" stroke-width="${sw}" stroke-linejoin="round" ${extra}/>`;
-const R = (x, y, w, h, rx, fill, sw = 6, extra = '') => `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="${rx}" fill="${fill}" stroke="${LINE}" stroke-width="${sw}" ${extra}/>`;
-const Tx = (x, y, txt, size = 40, fill = LINE, anchor = 'middle', weight = 800) =>
+export const P = (d, fill, sw = 6, extra = '') => `<path d="${d}" fill="${fill}" stroke="${LINE}" stroke-width="${sw}" stroke-linejoin="round" ${extra}/>`;
+export const R = (x, y, w, h, rx, fill, sw = 6, extra = '') => `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="${rx}" fill="${fill}" stroke="${LINE}" stroke-width="${sw}" ${extra}/>`;
+export const Tx = (x, y, txt, size = 40, fill = LINE, anchor = 'middle', weight = 800) =>
   `<text x="${x}" y="${y}" font-family="Nunito, 'DejaVu Sans', sans-serif" font-weight="${weight}" font-size="${size}" fill="${fill}" text-anchor="${anchor}">${txt}</text>`;
 
 // ---------------- cast sheet ----------------

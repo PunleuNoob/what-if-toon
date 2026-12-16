@@ -47,3 +47,21 @@ node pebble/animate.mjs clips --audio path/to/narration.mp3
 ```
 
 Leave out `--audio` for silent clips; add shot names to render only those.
+
+## Code-drawn full film
+
+`pebble/film/` builds a whole video from code. `kit.mjs` holds reusable sets (bedroom, hallway,
+bathroom, city, lake, river, explainer grid…) and graphics (stat cards, pop-in titles, map pins,
+the wristband timer). `film001.mjs` is the 84-shot film for test 001; each shot is placed at its
+transcript time and moved onto the real audio clock with `alignment.json`.
+
+```bash
+# re-time the transcript against the audio (silence detection)
+python3 pebble/align.py narration.mp3 tests/001-tomorrow-morning/transcript.txt tests/001-tomorrow-morning/alignment.json
+# one still per shot, for checking
+node pebble/film/render-film.mjs --stills stills
+# the full MP4 with narration (4 parallel workers)
+node pebble/film/render-film.mjs tests/001-tomorrow-morning/film/tomorrow-morning-full.mp4 --audio narration.mp3 --workers 4
+```
+
+Run with `NODE_PATH=$(npm root -g)` if Playwright is installed globally.
