@@ -1,0 +1,17 @@
+{
+  "name": "what-if-toon",
+  "metadata": {
+    "description": "House-style skill for \"What if you could…\" animated story videos."
+  },
+  "owner": {
+    "name": "PunleuNoob"
+  },
+  "plugins": [
+    {
+      "name": "what-if-toon",
+      "description": "Plan, write and generate What-If animated story videos in the Pebble house style.",
+      "source": "./",
+      "category": "productivity"
+    }
+  ]
+}

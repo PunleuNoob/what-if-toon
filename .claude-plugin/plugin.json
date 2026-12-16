@@ -1,0 +1,10 @@
+{
+  "name": "what-if-toon",
+  "version": "0.1.0",
+  "description": "Plan, write and generate \"What if you could…\" second-person animated story videos in the Pebble house style.",
+  "author": {
+    "name": "PunleuNoob"
+  },
+  "repository": "https://github.com/PunleuNoob/what-if-toon",
+  "keywords": ["video", "animation", "what-if", "storytelling", "youtube"]
+}
