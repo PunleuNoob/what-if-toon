@@ -254,8 +254,8 @@ def main():
         '[1:a]aresample=48000,aformat=channel_layouts=stereo,apad,asplit=2[v][sc];'
         '[2:a]volume=0.30[m];'
         '[m][sc]sidechaincompress=threshold=0.02:ratio=8:attack=15:release=350:makeup=1[md];'
-        '[3:a]volume=0.38[fx];'
-        '[v][md][fx]amix=inputs=3:normalize=0:duration=shortest,loudnorm=I=-14:TP=-1.5:LRA=11,aresample=48000,'
+        '[3:a]volume=0.19[fx];'
+        '[v][md][fx]amix=inputs=3:normalize=0:duration=shortest,loudnorm=I=-14:TP=-1.5:LRA=11,aresample=48000,alimiter=limit=0.89:level=0,'
         f'atrim=0:{TOTAL:.3f}[out]'
     )
     subprocess.run(['ffmpeg', '-y', '-loglevel', 'error', '-i', vin, '-i', narration, '-i', m_path, '-i', s_path,
