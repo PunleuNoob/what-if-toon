@@ -65,3 +65,17 @@ node pebble/film/render-film.mjs tests/001-tomorrow-morning/film/tomorrow-mornin
 ```
 
 Run with `NODE_PATH=$(npm root -g)` if Playwright is installed globally.
+
+### Music and sound effects
+
+`pebble/film/audio_kit.py` synthesizes everything in code (numpy/scipy, no sample library):
+pads, plucks, bass, bells and drums for the score; about 40 effects (whooshes, pops, door
+slams, splashes, bubbles, heartbeats, ticks, sirens, record scratch, sparkles…); and ambience
+beds (stream, underwater, shower, wind, city, waterfall). `sound001.py` holds film 001's cue
+sheet and a nine-section score that follows the story. It ducks the music under the voice,
+normalizes the mix to −14 LUFS, and muxes it onto the rendered picture without re-encoding it:
+
+```bash
+pip install numpy scipy
+python3 pebble/film/sound001.py narration.mp3 picture.mp4 final.mp4 [--stems stems/]
+```
