@@ -18,7 +18,7 @@ export async function openPage() {
 const { b, p } = await openPage();
 for (const [name, f] of Object.entries(SCENES)) {
   if (only.length && !only.includes(name)) continue;
-  await p.evaluate((s) => { document.getElementById('s').innerHTML = s; return document.fonts.ready; }, f(1.0));
+  await p.evaluate((s) => { document.getElementById('s').innerHTML = s; return document.fonts.ready; }, f());
   await p.locator('svg').first().screenshot({ path: join(out, `${name}.png`) });
   console.log(name);
 }

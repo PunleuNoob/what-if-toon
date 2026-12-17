@@ -20,33 +20,58 @@ export const MOODS = {
   oath: { hot: '#FFF6DC', mid: '#E7CE98', edge: '#B08A4E', hills: '#B89B66', strip: '#8A6436', under: '#2E190B', hole: '#FFF8E6' },
 };
 
-// Carved openwork patterns: light shapes that read as holes the lamp shines through.
+// Carved openwork patterns. Each motif exists twice: p-* in lamp color (painted accents) and
+// m-* in black (used inside masks, so the motif is cut as real holes the lamp shines through).
+const MOTIFS = {
+  dots: [18, 18, (c) => `<circle cx="9" cy="9" r="2.8" fill="${c}"/>`],
+  scales: [22, 16, (c) => `<path d="M0,8 A11,9 0 0 1 22,8 M-11,16 A11,9 0 0 1 11,16 M11,16 A11,9 0 0 1 33,16" fill="none" stroke="${c}" stroke-width="2.6"/>`],
+  clouds: [48, 38, (c) => `<path d="M8,24 q0,-10 10,-10 q4,-8 12,-4 q9,-3 12,6 q6,2 4,9 M30,36 q3,-6 8,-4" fill="none" stroke="${c}" stroke-width="3" stroke-linecap="round"/><circle cx="18" cy="24" r="2.6" fill="${c}"/><circle cx="40" cy="8" r="2" fill="${c}"/>`],
+  lattice: [20, 20, (c) => `<path d="M10,2.5 L17.5,10 L10,17.5 L2.5,10 Z" fill="none" stroke="${c}" stroke-width="2.4"/>`],
+  talisman: [40, 46, (c) => `<path d="M20,6 v14 M12,12 h16 M14,26 q6,8 12,0 M20,30 v10" fill="none" stroke="${c}" stroke-width="2.8" stroke-linecap="round"/>`],
+  dragon: [56, 40, (c) => `<path d="M4,30 q10,-22 24,-10 t24,-8 M10,12 q4,-6 9,-2" fill="none" stroke="${c}" stroke-width="3" stroke-linecap="round"/><circle cx="40" cy="12" r="2.8" fill="${c}"/>`],
+  stripes: [14, 14, (c) => `<rect x="0" y="5" width="14" height="3" fill="${c}"/>`],
+  leopard: [22, 18, (c) => `<ellipse cx="7" cy="6" rx="4" ry="3" fill="${c}"/><ellipse cx="17" cy="14" rx="3.5" ry="2.6" fill="${c}"/>`],
+  fret: [40, 24, (c) => `<path d="M2,20 V4 H18 V14 H10 V10 M22,4 V20 H38 V10 H30 V14" fill="none" stroke="${c}" stroke-width="2.8"/>`],
+  coins: [30, 30, (c) => `<circle cx="15" cy="15" r="11" fill="none" stroke="${c}" stroke-width="2.6"/><rect x="11" y="11" width="8" height="8" fill="${c}"/>`],
+  ruyi: [44, 30, (c) => `<path d="M6,22 c-6,-10 6,-18 12,-10 c2,-10 16,-10 16,0 c8,-6 14,6 6,10 c-8,2 -12,-6 -16,-2 c-4,-4 -10,6 -18,2 Z" fill="${c}"/>`],
+  zigzag: [16, 10, (c) => `<path d="M0,8 L4,2 L8,8 L12,2 L16,8" fill="none" stroke="${c}" stroke-width="2.4"/>`],
+};
 export function defs(m = MOODS.amber) {
   const h = m.hole;
+  let pats = '';
+  for (const [k, [w, ht, f]] of Object.entries(MOTIFS)) {
+    pats += `<pattern id="p-${k}" width="${w}" height="${ht}" patternUnits="userSpaceOnUse">${f(h)}</pattern>`;
+    pats += `<pattern id="m-${k}" width="${w}" height="${ht}" patternUnits="userSpaceOnUse">${f('#000')}</pattern>`;
+  }
   return `<defs>
 <filter id="blur2" x="-20%" y="-20%" width="140%" height="140%"><feGaussianBlur stdDeviation="2"/></filter>
 <filter id="blur6" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation="6"/></filter>
 <filter id="blur14" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="14"/></filter>
 <filter id="grain" x="0" y="0" width="100%" height="100%"><feTurbulence type="fractalNoise" baseFrequency=".9" numOctaves="2" seed="4"/><feColorMatrix values="0 0 0 0 .5  0 0 0 0 .4  0 0 0 0 .3  0 0 0 .07 0"/></filter>
-<pattern id="p-dots" width="18" height="18" patternUnits="userSpaceOnUse"><circle cx="9" cy="9" r="2.6" fill="${h}"/></pattern>
-<pattern id="p-scales" width="22" height="16" patternUnits="userSpaceOnUse"><path d="M0,8 A11,9 0 0 1 22,8 M-11,16 A11,9 0 0 1 11,16 M11,16 A11,9 0 0 1 33,16" fill="none" stroke="${h}" stroke-width="2.2"/></pattern>
-<pattern id="p-clouds" width="44" height="34" patternUnits="userSpaceOnUse"><path d="M6,20 q0,-9 9,-9 q3,-7 10,-4 q8,-3 11,5 q6,1 5,8 M26,32 q2,-5 7,-4" fill="none" stroke="${h}" stroke-width="2.4" stroke-linecap="round"/><circle cx="15" cy="20" r="2" fill="${h}"/></pattern>
-<pattern id="p-lattice" width="20" height="20" patternUnits="userSpaceOnUse"><path d="M10,2 L18,10 L10,18 L2,10 Z" fill="none" stroke="${h}" stroke-width="2"/></pattern>
-<pattern id="p-talisman" width="40" height="46" patternUnits="userSpaceOnUse"><path d="M20,6 v14 M12,12 h16 M14,26 q6,8 12,0 M20,30 v10" fill="none" stroke="${h}" stroke-width="2.4" stroke-linecap="round"/></pattern>
-<pattern id="p-dragon" width="56" height="40" patternUnits="userSpaceOnUse"><path d="M4,30 q10,-22 24,-10 t24,-8 M10,12 q4,-6 9,-2" fill="none" stroke="${h}" stroke-width="2.6" stroke-linecap="round"/><circle cx="40" cy="12" r="2.5" fill="${h}"/></pattern>
-<pattern id="p-stripes" width="14" height="14" patternUnits="userSpaceOnUse"><rect x="0" y="5" width="14" height="3" fill="${h}"/></pattern>
-<pattern id="p-leopard" width="22" height="18" patternUnits="userSpaceOnUse"><ellipse cx="7" cy="6" rx="4" ry="3" fill="${h}"/><ellipse cx="17" cy="14" rx="3.5" ry="2.6" fill="${h}"/></pattern>
-<pattern id="p-fret" width="40" height="24" patternUnits="userSpaceOnUse"><path d="M2,20 V4 H18 V14 H10 V10 M22,4 V20 H38 V10 H30 V14" fill="none" stroke="${h}" stroke-width="2.4"/></pattern>
-</defs>`;
+<radialGradient id="dye" cx="45%" cy="40%" r="70%"><stop offset="0" stop-color="#FFF6DC" stop-opacity=".32"/><stop offset=".6" stop-color="#FFF6DC" stop-opacity=".06"/><stop offset="1" stop-color="#000" stop-opacity=".18"/></radialGradient>
+${pats}</defs>`;
 }
 
-// One carved leather panel: translucent dye, outline, stitched carving edge, openwork pattern.
-function panel(d, fill, pat, { op = 0.93, line = 4 } = {}) {
-  return `<path d="${d}" fill="${fill}" fill-opacity="${op}" stroke="${INK}" stroke-width="${line}" stroke-linejoin="round"/>` +
-    (pat ? `<path d="${d}" fill="url(#p-${pat})" opacity=".55"/>` : '') +
-    `<path d="${d}" fill="none" stroke="#F7E7B0" stroke-width="1.4" stroke-dasharray="2 7" opacity=".45"/>`;
+// One carved leather panel: translucent dyed leather with a lamp glow, motif cut as real holes,
+// a dark outline and a row of punched dots along the edge.
+// o.holes: motif cut through the panel; o.paint: motif painted in lamp color (for small parts).
+function panel(d, fill, pat, { op = 0.94, line = 4, holes = true, rim = true } = {}) {
+  const mk = id('m');
+  let s = `<mask id="${mk}" maskUnits="userSpaceOnUse" x="-3000" y="-3000" width="6000" height="6000"><path d="${d}" fill="#fff"/>` +
+    (pat && holes ? `<path d="${d}" fill="url(#m-${pat})"/>` : '') + `<path d="${d}" fill="none" stroke="#fff" stroke-width="${line + 9}"/></mask>`;
+  s += `<g mask="url(#${mk})"><path d="${d}" fill="${fill}" fill-opacity="${op}"/><path d="${d}" fill="url(#dye)"/>` +
+    (pat && !holes ? `<path d="${d}" fill="url(#p-${pat})" opacity=".55"/>` : '') + `</g>`;
+  s += `<path d="${d}" fill="none" stroke="${INK}" stroke-width="${line + 3}" stroke-linejoin="round"/>`;
+  if (rim) s += `<path d="${d}" fill="none" stroke="#F7E7B0" stroke-width="2.6" stroke-dasharray="0 9" stroke-linecap="round" opacity=".85"/>`;
+  return s;
 }
-const rivet = (x, y, r = 5) => `<circle cx="${x}" cy="${y}" r="${r}" fill="${GOLD}" stroke="${INK}" stroke-width="2"/>`;
+const rivet = (x, y, r = 6) => `<circle cx="${x}" cy="${y}" r="${r + 2}" fill="${INK}"/><circle cx="${x}" cy="${y}" r="${r}" fill="${GOLD}"/><circle cx="${x}" cy="${y}" r="${r * 0.35}" fill="${INK}"/>`;
+// Carved decorative pieces
+const band = (x1, y1, x2, y2, h, fill, pat = 'fret') => panel(`M ${x1},${y1} L ${x2},${y2} L ${x2},${y2 + h} L ${x1},${y1 + h} Z`, fill, pat, { line: 2.5 });
+function medallion(x, y, r, fill, pat = 'ruyi') {
+  return panel(`M ${x - r},${y} A ${r},${r} 0 1 1 ${x + r},${y} A ${r},${r} 0 1 1 ${x - r},${y} Z`, fill, pat, { line: 3 }) +
+    `<circle cx="${x}" cy="${y}" r="${r * 0.38}" fill="none" stroke="${INK}" stroke-width="3"/>`;
+}
 
 // ---------------- heads (profile, facing right; neck pivot at 0,0) ----------------
 const FACE = 'M -40,-50 C -44,-96 -6,-118 26,-104 C 36,-96 40,-84 40,-72 L 50,-54 L 41,-50 L 44,-42 L 40,-37 L 42,-30 C 36,-16 22,-10 6,-10 L -6,0 L -30,-12 C -40,-24 -40,-38 -40,-50 Z';
@@ -69,11 +94,11 @@ function beard(kind, c = INK) {
   };
   if (kind === 'flowing' || kind === 'white') {
     // strand beard: separate carved strands that flow forward from the chin, light shows between them
-    const col = c, n = 9;
+    const col = c, n = 8;
     let o = `<path d="M 44,-34 C 34,-14 16,-8 2,-6 C 20,0 40,-8 44,-34 Z" fill="${col}" stroke="${INK}" stroke-width="2"/>`;
     for (let i = 0; i < n; i++) {
-      const sx = 4 + i * 5, len = (kind === 'white' ? 90 : 130) - Math.abs(i - 5) * 9;
-      o += `<path d="M ${sx},${-12 + i * -2} C ${sx + 10},${len * 0.4} ${sx + 18 + i * 2},${len * 0.75} ${sx + 26 + i * 3},${len}" fill="none" stroke="${INK}" stroke-width="7" stroke-linecap="round"/>` +
+      const sx = 4 + i * 6, len = (kind === 'white' ? 90 : 130) - Math.abs(i - 5) * 9;
+      o += `<path d="M ${sx},${-12 + i * -2} C ${sx + 10},${len * 0.4} ${sx + 18 + i * 2},${len * 0.75} ${sx + 26 + i * 3},${len}" fill="none" stroke="${INK}" stroke-width="5.5" stroke-linecap="round"/>` +
         `<path d="M ${sx},${-12 + i * -2} C ${sx + 10},${len * 0.4} ${sx + 18 + i * 2},${len * 0.75} ${sx + 26 + i * 3},${len}" fill="none" stroke="${col}" stroke-width="4" stroke-linecap="round"/>`;
     }
     return o;
@@ -108,7 +133,9 @@ function facePaint(kind) {
 const mouth = (kind) => kind === 'smile' ? `<path d="M 26,-34 Q 34,-30 40,-36" fill="none" stroke="${INK}" stroke-width="2.5" stroke-linecap="round"/>` : kind === 'shout' ? `<path d="M 30,-40 L 42,-36 L 32,-28 Z" fill="${INK}"/>` : '';
 
 export function head(c) {
-  let s = panel(FACE, c.face, null, { op: 0.96, line: 3.5 });
+  let s = c.hollow
+    ? `<path d="${FACE}" fill="${c.face}" fill-opacity=".38"/><path d="${FACE}" fill="none" stroke="${INK}" stroke-width="6" stroke-linejoin="round"/><path d="M 40,-72 L 50,-54 L 41,-50 L 44,-42 L 40,-37 L 42,-30" fill="none" stroke="${c.face}" stroke-width="2" opacity=".9"/>`
+    : panel(FACE, c.face, null, { op: 0.96, line: 3.5, rim: false });
   s += facePaint(c.paint) + `<g transform="translate(24,-72) scale(1.3) translate(-24,72)">${eye(c.eye)}</g>` + mouth(c.mouth);
   s += `<path d="M 40,-50 L 46,-52" stroke="${INK}" stroke-width="2"/>`; // nostril line
   s += beard(c.beard, c.beardColor) + hat(c.hat, c.hatColor);
@@ -151,9 +178,9 @@ function arm(c, sh, a1, a2, near) {
   const fore = c.sleeve === 'tight' || !c.sleeve
     ? `M -20,0 L 20,0 L 16,${L2} L -16,${L2} Z`
     : `M -18,0 L 18,0 L ${fw * 0.8},${L2 + 4} L ${-fw},${L2 + 10} Z`;
-  const hand = c.sleeve === 'long' ? '' : `<path d="M -11,${L2 + 4} q 0,22 12,26 q 12,-2 12,-16 l -2,-12 Z" fill="${c.face}" stroke="${INK}" stroke-width="3"/>`;
+  const hand = c.sleeve === 'long' ? '' : `<path d="M -10,${L2 + 2} C -12,${L2 + 16} -8,${L2 + 30} 2,${L2 + 34} C 8,${L2 + 36} 12,${L2 + 32} 10,${L2 + 26} L 4,${L2 + 22} L 16,${L2 + 16} C 18,${L2 + 10} 14,${L2 + 6} 10,${L2 + 8} L 10,${L2 + 2} Z" fill="${c.face}" stroke="${INK}" stroke-width="3" stroke-linejoin="round"/><path d="M 0,${L2 + 14} L 6,${L2 + 22}" stroke="${INK}" stroke-width="1.6"/>`;
   const svg = `<g transform="translate(${sh[0]},${sh[1]}) rotate(${-a1})">${panel(up, fill, pat)}${rivet(0, 0)}` +
-    `<g transform="translate(0,${L1}) rotate(${-a2})">${panel(fore, fill, pat)}${c.cuff ? `<path d="M -18,${L2 - 26} L 18,${L2 - 26}" stroke="${c.cuff}" stroke-width="8"/>` : ''}${hand}${rivet(0, 0)}</g></g>`;
+    `<g transform="translate(0,${L1}) rotate(${-a2})">${panel(fore, fill, pat)}${band(-22, L2 - 30, 22, L2 - 30, 18, c.cuff || c.trim || GOLD, 'zigzag')}${hand}${rivet(0, 0)}</g></g>`;
   const ex = sh[0] + L1 * Math.sin(rad(a1)), ey = sh[1] + L1 * Math.cos(rad(a1));
   const t = rad(a1 + a2);
   const hand_ = [ex + (L2 + 18) * Math.sin(t), ey + (L2 + 18) * Math.cos(t)];
@@ -215,7 +242,10 @@ export function puppet(c, o = {}) {
   if (c.cloak) g += panel(`M ${-44 * w},-488 C ${-110 * w},-400 ${-130 * w},-200 ${-120 * w},${hem + 30} L ${-70 * w},${hem} L ${-62 * w},-330 Z`, c.cloak, 'clouds');
   g += `<path d="M -6,-488 L ${40 * w},-330" stroke="${INK}" stroke-width="4"/><path d="M -2,-488 L ${44 * w},-332" stroke="${c.trim || GOLD}" stroke-width="3" opacity=".8"/>`; // crossed lapel
   if (c.sash) g += panel(`M ${-46 * w},-344 L ${48 * w},-344 L ${50 * w},-314 L ${-50 * w},-314 Z`, c.sash, null, { line: 3 }) + panel(`M ${10 * w},-316 L ${26 * w},-316 L ${30 * w},-220 L ${8 * w},-230 Z`, c.sash, null, { line: 3 });
-  g += `<path d="M ${-82 * w + 6},${hem - 18} L ${86 * w - 6},${hem - 18}" stroke="${c.trim || GOLD}" stroke-width="5" opacity=".8"/>`;
+  g += band(-84 * w, hem - 44, 88 * w, hem - 44, 36, c.trim || GOLD, 'fret');
+  if (!c.armor) g += medallion(6 * w, -400, 30, shadeHex(c.robe, 0.82), c.medallion || 'ruyi');
+  else g += medallion(2 * w, -390, 26, c.trim || GOLD, 'coins');
+  g += `<path d="M ${-20 * w},-310 L ${-34 * w},${hem - 44}" stroke="${INK}" stroke-width="2.5" opacity=".7"/>`;
   if (P.seated) g += panel(`M ${-70 * w},${hem} L ${110 * w},${hem} L ${110 * w},${hem + 40} L ${-70 * w},${hem + 40} Z`, c.robe, c.pattern) + leg(c, [70, hem + 20], -90, true);
   g += rivet(0, -250, 6);
   // head
@@ -233,7 +263,7 @@ export function puppet(c, o = {}) {
     r += ROD(farArm.hand[0], farArm.hand[1], farArm.hand[0] - 30, 900);
   }
   const body = `<g transform="rotate(${P.lean || 0},0,-250)">${g}</g>`;
-  const sh = shadow ? `<g transform="translate(16,10)" opacity=".28" filter="url(#blur6)"><g style="filter:brightness(0)">${body}</g></g>` : '';
+  const sh = shadow ? `<g transform="translate(9,6)" opacity=".2" filter="url(#blur6)"><g style="filter:brightness(0)">${body}</g></g>` : '';
   const dimmer = dim ? `<g opacity="${dim}">${body}</g>` : '';
   const sx = (flip ? -1 : 1) * s * H;
   return `<g transform="translate(${x},${y}) scale(${sx},${s * H})">${r}${sh}${body}${dimmer}</g>`;
@@ -241,14 +271,14 @@ export function puppet(c, o = {}) {
 
 // ---------------- cast (puppet-bible.md) ----------------
 export const CAST = {
-  liuBei: { name: 'Liu Bei', zh: '刘备', role: 'the humble heir', face: '#EFD9B4', eye: 'gentle', beard: 'thin', hat: 'scholar', robe: '#E8DCC0', pattern: 'clouds', sash: '#6F8A5A', trim: '#6F8A5A', sleeve: 'wide', armLen: 1.22, trousers: '#5A4630', weapon: 'swords', weaponAng: 0 },
+  liuBei: { name: 'Liu Bei', zh: '刘备', role: 'the humble heir', hollow: true, face: '#EFD9B4', eye: 'gentle', beard: 'thin', hat: 'scholar', robe: '#E8DCC0', pattern: 'clouds', sash: '#6F8A5A', trim: '#6F8A5A', sleeve: 'wide', armLen: 1.22, trousers: '#5A4630', weapon: 'swords', weaponAng: 0 },
   guanYu: { name: 'Guan Yu', zh: '关羽', role: 'the loyal one', face: '#A3261C', paint: 'redline', eye: 'phoenix', beard: 'flowing', hat: 'scarf', hatColor: '#2F6B3E', robe: '#2F6B3E', pattern: 'clouds', armor: '#6B5A3A', trim: GOLD, sleeve: 'wide', trousers: '#3A3020', height: 1.08, weapon: 'glaive', weaponAng: -4 },
   zhangFei: { name: 'Zhang Fei', zh: '张飞', role: 'the fierce one', face: '#F1E6D2', paint: 'fierce', eye: 'round', beard: 'whiskers', mouth: 'shout', hat: 'band', hatColor: '#3A2A1A', robe: '#2A2420', pattern: 'scales', armor: '#3A302A', trim: '#B3261E', build: 'broad', sleeve: 'tight', cuff: '#B3261E', trousers: '#1E1A16', weapon: 'serpent', weaponAng: 6 },
   zhangJue: { name: 'Zhang Jue', zh: '张角', role: 'the Yellow Turban prophet', face: '#D8C29A', paint: 'gaunt', eye: 'sharp', beard: 'thin', beardColor: '#8A8478', hat: 'yellow', hatColor: '#D9A520', robe: '#D9A520', pattern: 'talisman', trim: INK, sleeve: 'wide', build: 'slim', trousers: '#5A4630', weapon: 'staff' },
   emperorLing: { name: 'Emperor Ling', zh: '汉灵帝', role: 'the Son of Heaven', face: '#D9B34A', eye: 'gentle', beard: 'goatee', hat: 'crown', hatColor: GOLD, robe: '#2A2420', pattern: 'dragon', trim: GOLD, sash: GOLD, sleeve: 'wide', trousers: '#2A2420' },
   zhangRang: { name: 'Zhang Rang', zh: '张让', role: 'the chief eunuch', face: '#F4EEE2', paint: 'cunning', eye: 'sharp', mouth: 'smile', hat: 'court', hatColor: '#5B2B4A', robe: '#5B2B4A', pattern: 'lattice', trim: GOLD, sleeve: 'long', trousers: '#2E1A26', build: 'slim' },
   caoCao: { name: 'Cao Cao', zh: '曹操', role: 'the ambitious officer', face: '#F4EEE2', paint: 'cunning', eye: 'sharp', beard: 'goatee', hat: 'helmet', hatColor: '#B3261E', robe: '#2A2420', armor: '#3A302A', cloak: '#8C1F1F', pattern: 'scales', trim: '#B3261E', sleeve: 'tight', trousers: '#1E1A16', weapon: 'swords', weaponAng: 4 },
-  luZhi: { name: 'Lu Zhi', zh: '卢植', role: "Liu Bei's teacher", face: '#E6CFA6', eye: 'gentle', beard: 'white', beardColor: '#F2EEE6', hat: 'official', robe: '#2F3E5C', pattern: 'clouds', sash: '#8A7A50', trim: GOLD, sleeve: 'wide', trousers: '#2A2A2A', weapon: 'tablet' },
+  luZhi: { name: 'Lu Zhi', zh: '卢植', role: "Liu Bei's teacher", hollow: true, face: '#E6CFA6', eye: 'gentle', beard: 'white', beardColor: '#F2EEE6', hat: 'official', robe: '#2F3E5C', pattern: 'clouds', sash: '#8A7A50', trim: GOLD, sleeve: 'wide', trousers: '#2A2A2A', weapon: 'tablet' },
 };
 export const EXTRAS = {
   peasant: (i = 0) => ({ face: '#E2C79A', eye: i % 2 ? 'gentle' : 'almond', beard: i % 3 === 0 ? 'thin' : '', hat: 'topknot', hatColor: '#7A5A30', robe: ['#B59863', '#A88A5A', '#C2A676'][i % 3], pattern: 'dots', trim: '#7A5A30', sleeve: 'tight', trousers: '#6A5030', build: 'slim' }),
