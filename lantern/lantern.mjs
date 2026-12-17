@@ -153,8 +153,6 @@ export const POSES = {
   oath: { head: -10, arms: [30, 70, 100, 50], legs: [-4, 4], lean: -2 },
   cup: { head: -14, arms: [30, 80, 70, 76], legs: [-4, 4], lean: -2 },
   weapon: { head: -2, arms: [20, 40, 40, 70], legs: [-10, 10], lean: 0 },
-  walkA: { head: 0, arms: [-18, 20, 26, 26], legs: [-18, 16], lean: 4 },
-  walkB: { head: 0, arms: [24, 24, -14, 18], legs: [16, -18], lean: 4 },
   sleeves: { head: 6, arms: [26, 86, 30, 90], legs: [-3, 3], lean: 6 },
   seated: { head: 0, arms: [20, 70, 30, 70], legs: [0, 0], lean: 0, seated: true },
 };
@@ -162,8 +160,65 @@ export const POSES = {
 export function blendPose(a, b, k) {
   const A = typeof a === 'string' ? POSES[a] : a, B = typeof b === 'string' ? POSES[b] : b;
   const m = (x, y) => x + (y - x) * k;
-  return { head: m(A.head, B.head), arms: A.arms.map((v, i) => m(v, B.arms[i])), legs: A.legs.map((v, i) => m(v, B.legs[i])), lean: m(A.lean || 0, B.lean || 0), seated: B.seated };
+  const r = { head: m(A.head, B.head), arms: A.arms.map((v, i) => m(v, B.arms[i])), legs: A.legs.map((v, i) => m(v, B.legs[i])), lean: m(A.lean || 0, B.lean || 0), seated: B.seated };
+  if (A.feet && B.feet) { r.feet = A.feet.map((f, i) => [m(f[0], B.feet[i][0]), m(f[1], B.feet[i][1])]); r.bob = m(A.bob, B.bob); r.toe = A.toe.map((v, i) => m(v, B.toe[i])); }
+  else if (A.feet || B.feet) { const W = A.feet ? A : B; Object.assign(r, { feet: W.feet, bob: W.bob, toe: W.toe }); } // arms/head blend, feet stay planted
+  return r;
 }
+
+// ---------- Walk cycle (motion-physics.md: planted feet never skate) ----------
+// The gait is driven by DISTANCE travelled, never by time: a foot in stance keeps one world x
+// for its whole stance; the swing foot arcs to the next plant. Legs are 2-bone IK (hip→knee→ankle),
+// and the hip height follows from the stance leg's reach (inverted pendulum), which gives the bob.
+export const LEG = { hipY: -250, ankleY: -30, thigh: 110, shin: 110 };
+const REACH = LEG.thigh + LEG.shin - 0.6;
+export const GAITS = {
+  walk: { stride: 140, duty: 0.62, lift: 26, arm: 22, lean: 3 },
+  stride: { stride: 170, duty: 0.6, lift: 34, arm: 28, lean: 5 },   // brisk / heroic
+  stomp: { stride: 150, duty: 0.58, lift: 44, arm: 34, lean: 7 },   // Zhang Fei
+  shuffle: { stride: 90, duty: 0.7, lift: 12, arm: 8, lean: 10 },   // eunuchs, the old, the weary
+};
+const smooth = (u) => u * u * (3 - 2 * u);
+// Foot target for one foot, in puppet-local coords (x forward, ankle height 0 = on the stage).
+function footAt(dist, off, g) {
+  const S = g.stride, cyc = 2 * S;
+  const v = dist / cyc + off, n = Math.floor(v), q = v - n;   // one rounding for both
+  const start = (n - off) * cyc;                      // body distance when this stance began
+  const plant = start + g.duty * S;                   // world x of the planted ankle
+  if (q < g.duty) return { x: plant - dist, lift: 0, stance: true, worldX: plant, toe: 0 };
+  const u = (q - g.duty) / (1 - g.duty);
+  const wx = plant + 2 * S * smooth(u);
+  return { x: wx - dist, lift: g.lift * Math.sin(Math.PI * u), stance: false, worldX: wx, toe: 14 * Math.sin(Math.PI * u) * (u < 0.5 ? 1 : -0.4) };
+}
+// walkPose(dist, gait) → pose usable by puppet(); dist in puppet units (stage px / scale).
+export function walkPose(dist, gait = 'walk', base = 'stand') {
+  const g = typeof gait === 'string' ? GAITS[gait] : gait;
+  const F = [footAt(dist, 0.5, g), footAt(dist, 0, g)];           // [far, near]
+  const legH = LEG.ankleY - LEG.hipY;
+  let h = legH;
+  for (const f of F) if (f.stance) h = Math.min(h, Math.sqrt(REACH * REACH - f.x * f.x));
+  const ph = 2 * Math.PI * (dist / (2 * g.stride));
+  const B = POSES[base];
+  const sw = g.arm * Math.sin(ph);
+  return {
+    head: B.head, lean: (B.lean || 0) + g.lean, seated: false, legs: [0, 0],
+    arms: [B.arms[0] + sw, B.arms[1] + 4 + 0.3 * Math.max(0, sw), B.arms[2] - sw, B.arms[3] + 4 + 0.3 * Math.max(0, -sw)],
+    feet: F.map((f) => [f.x, -f.lift]), toe: F.map((f) => f.toe), bob: legH - h, gait: g, _F: F,
+  };
+}
+// Distance along an eased path: accelerate over `ease` seconds, cruise, decelerate, and land the stop
+// on a double-support moment (distance a multiple of the stride) so the puppet stops with both feet down.
+export function walkDistance(t, { dur, dist, ease = 0.6, gait = 'walk' }) {
+  const S = (typeof gait === 'string' ? GAITS[gait] : gait).stride;
+  const D = Math.max(S, Math.round(dist / S) * S);
+  const v = D / (dur - ease);                         // trapezoid speed profile
+  const k = Math.max(0, Math.min(dur, t));
+  if (k < ease) return v * k * k / (2 * ease);
+  if (k > dur - ease) { const r = dur - k; return D - v * r * r / (2 * ease); }
+  return v * ease / 2 + v * (k - ease);
+}
+POSES.walkA = walkPose(0.15 * 280);
+POSES.walkB = walkPose(1.15 * 140 + 0.15 * 140);
 // rod-pulled ease: slight lag then overshoot (puppet physics)
 export const rodEase = (k) => { k = Math.max(0, Math.min(1, k)); const c = 1.4; return 1 + (c + 1) * Math.pow(k - 1, 3) + c * Math.pow(k - 1, 2); };
 
@@ -185,6 +240,26 @@ function arm(c, sh, a1, a2, near) {
   const t = rad(a1 + a2);
   const hand_ = [ex + (L2 + 18) * Math.sin(t), ey + (L2 + 18) * Math.cos(t)];
   return { svg, hand: hand_, ang: a1 + a2 };
+}
+function ikLeg(c, hip, ank, toe, near) {
+  const fill = near ? c.trousers : shadeHex(c.trousers, 0.72);
+  const { thigh: L1, shin: L2 } = LEG;
+  let dx = ank[0] - hip[0], dy = ank[1] - hip[1];
+  let d = Math.hypot(dx, dy);
+  if (d > L1 + L2 - 0.01) { const k = (L1 + L2 - 0.01) / d; dx *= k; dy *= k; d = L1 + L2 - 0.01; }
+  const phi = Math.atan2(dx, dy) * 180 / Math.PI;                  // angle from straight down, + = forward
+  const alpha = Math.acos(Math.max(-1, Math.min(1, (L1 * L1 + d * d - L2 * L2) / (2 * L1 * d)))) * 180 / Math.PI;
+  const aT = phi + alpha;                                           // knee bends forward
+  const kx = L1 * Math.sin(rad(aT)), ky = L1 * Math.cos(rad(aT));
+  const aS = Math.atan2(dx - kx, dy - ky) * 180 / Math.PI;
+  const th = `M -24,-6 L 24,-6 L 21,${L1} L -20,${L1} Z`;
+  const sh = `M -20,0 L 21,0 L 18,${L2 + 4} L -17,${L2 + 4} Z`;
+  const boot = `M -20,-4 L 22,-4 L 26,24 Q 52,24 58,30 L -22,30 Z`;
+  const ax = hip[0] + dx, ay = hip[1] + dy;
+  return `<g transform="translate(${hip[0]},${hip[1]}) rotate(${-aT})">${panel(th, fill, null)}</g>` +
+    `<g transform="translate(${hip[0] + kx},${hip[1] + ky}) rotate(${-aS})">${panel(sh, fill, null)}</g>` +
+    `<g transform="translate(${ax},${ay}) rotate(${-toe})">${panel(boot, c.boots || INK, null, { line: 3 })}</g>` +
+    rivet(hip[0] + kx, hip[1] + ky, 4);
 }
 function leg(c, hip, a, near) {
   const fill = near ? c.trousers : shadeHex(c.trousers, 0.72);
@@ -232,7 +307,13 @@ export function puppet(c, o = {}) {
   let g = '';
   // far side: arm, leg
   g += farArm.svg;
-  if (!P.seated) g += leg(c, [hip[0] - 8, hip[1]], P.legs[0], false) + leg(c, [hip[0] + 8, hip[1]], P.legs[1], true);
+  const bob = P.feet ? P.bob : 0;
+  if (P.feet) {
+    // ankle targets are in stage coords (ground = 0); bring them into the leaned, bobbed body frame
+    const L = rad(P.lean || 0), co = Math.cos(L), si = Math.sin(L);
+    const local = ([fx, fy]) => { const x = fx, y = fy + LEG.ankleY - bob - hip[1]; return [hip[0] + x * co + y * si, hip[1] - x * si + y * co]; };
+    g += ikLeg(c, [hip[0] - 8, hip[1]], local(P.feet[0]), P.toe[0] + (P.lean || 0), false) + ikLeg(c, [hip[0] + 8, hip[1]], local(P.feet[1]), P.toe[1] + (P.lean || 0), true);
+  } else if (!P.seated) g += leg(c, [hip[0] - 8, hip[1]], P.legs[0], false) + leg(c, [hip[0] + 8, hip[1]], P.legs[1], true);
   // robe / armor torso
   const w = c.build === 'broad' ? 1.22 : c.build === 'slim' ? 0.92 : 1;
   const hem = P.seated ? -120 : (c.hem ?? -110);
@@ -262,7 +343,7 @@ export function puppet(c, o = {}) {
     r += ROD(nearArm.hand[0], nearArm.hand[1], nearArm.hand[0] + 60, 900);
     r += ROD(farArm.hand[0], farArm.hand[1], farArm.hand[0] - 30, 900);
   }
-  const body = `<g transform="rotate(${P.lean || 0},0,-250)">${g}</g>`;
+  const body = `<g transform="translate(0,${bob}) rotate(${P.lean || 0},0,-250)">${g}</g>`;
   const sh = shadow ? `<g transform="translate(9,6)" opacity=".2" filter="url(#blur6)"><g style="filter:brightness(0)">${body}</g></g>` : '';
   const dimmer = dim ? `<g opacity="${dim}">${body}</g>` : '';
   const sx = (flip ? -1 : 1) * s * H;

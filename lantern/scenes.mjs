@@ -1,5 +1,5 @@
 // Style-test frames for the Lantern puppet cast. Each scene is a function of time t (seconds).
-import { blendPose, rodEase, CAST, EXTRAS, puppet, stage, svg, blossomTree, altar, throne, pillar, banner, campfire, caption, nameCard, actCard, petals, defs, MOODS, INK, GOLD } from './lantern.mjs';
+import { walkPose, walkDistance, GAITS, blendPose, rodEase, CAST, EXTRAS, puppet, stage, svg, blossomTree, altar, throne, pillar, banner, campfire, caption, nameCard, actCard, petals, defs, MOODS, INK, GOLD } from './lantern.mjs';
 const { liuBei, guanYu, zhangFei, zhangJue, emperorLing, zhangRang, caoCao, luZhi } = CAST;
 
 export function castSheet() {
@@ -54,7 +54,32 @@ export function fire(t = 0) {
   for (let i = 0; i < 14; i++) b += puppet(EXTRAS.turban(i), { x: 120 + i * 130 + (i % 2) * 30, y: 900, s: 0.34 + (i % 3) * 0.02, pose: i % 2 ? 'walkA' : 'walkB', flip: i > 8, shadow: false, rods: false });
   b += campfire(1320, 900, t, 1.1);
   b += puppet(zhangJue, { x: 840, y: 900, s: 0.92, pose: 'point', hold: 'staff' });
-  return svg(b, 'fire', { z: 1.08, cx: 900, cy: 600 }, caption('Legend says nearly half a million followed Zhang Jue.'));
+  return svg(b, 'fire', { z: 1.08, cx: 900, cy: 600 }, caption('Legend says some half a million followed Zhang Jue.'));
 }
 
-export const SCENES = { 'cast-sheet': castSheet, 'test-oath-medium': oath, 'test-guanyu-closeup': closeup, 'test-court-wide': court, 'test-fire-rebellion': fire };
+// Walk test. Motion contract (motion-physics.md): each brother is self-driven (walking), root moves
+// along the stage strip (groundY 900) by walkDistance(); feet are planted by the gait, never slid;
+// Guan Yu's glaive is parented to his near hand. Starts and ends standing with both feet down.
+export const WALK_DUR = 7;
+const WALKERS = [
+  { c: 'zhangFei', gait: 'stomp', x0: -260, dist: 760, t0: 0.9, dur: 4.6, hold: 'serpent' },
+  { c: 'guanYu', gait: 'stride', x0: -160, dist: 1040, t0: 0.45, dur: 4.8, hold: 'glaive' },
+  { c: 'liuBei', gait: 'walk', x0: -60, dist: 1320, t0: 0, dur: 5.6, hold: null },
+];
+export function walk(t = WALK_DUR, { debug = false } = {}) {
+  const G = 900, s = 0.62;
+  let b = stage('amber', { lampX: 1100, lampY: 300 }) + blossomTree(1720, 900, 0.9, true);
+  let marks = '';
+  for (const w of WALKERS) {
+    const c = CAST[w.c], H = c.height || 1, k = s * H;
+    const d = walkDistance(t - w.t0, { dur: w.dur, dist: w.dist / k, gait: w.gait });
+    const P = walkPose(d, w.gait);
+    const x = w.x0 + k * d;
+    b += puppet(c, { x, y: G, s, pose: P, hold: w.hold === null ? null : w.hold });
+    if (debug) P._F.forEach((f) => { if (f.stance) marks += `<line x1="${x + k * f.x - 30}" y1="${G}" x2="${x + k * f.x + 40}" y2="${G}" stroke="#00E0FF" stroke-width="5"/>`; });
+  }
+  return svg(b + marks, 'amber', { z: 1, cx: 960, cy: 540 });
+}
+const walkStill = () => walk(2.6, { debug: true });
+
+export const SCENES = { 'cast-sheet': castSheet, 'test-oath-medium': oath, 'test-guanyu-closeup': closeup, 'test-court-wide': court, 'test-fire-rebellion': fire, 'test-walk-contacts': walkStill };

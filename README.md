@@ -102,11 +102,21 @@ rig (carved see-through panels, pinned joints, rods, opera face paint, swappable
 weapons), the cast from the puppet bible, crowd extras, the lit stage with six light moods, and
 captions, name cards and act cards. `scenes.mjs` has the style tests.
 
+**Walking** follows `references/motion-physics.md`: the gait is driven by distance, not time.
+`walkPose(dist, gait)` plants each ankle at a fixed stage position for its whole stance, swings the
+other foot in an arc to the next plant, and solves both legs with 2-bone IK (hip → knee → ankle).
+The hip bob follows from the stance leg's reach. `walkDistance(t, {dur, dist, gait})` eases in and
+out and stops on a stride boundary, so a walk always ends with both feet down. Gaits: `walk`,
+`stride` (heroic), `stomp` (Zhang Fei), `shuffle` (eunuchs, the old). Pass the pose to
+`puppet(c, {x: x0 + scale * dist, pose})`.
+
 ```bash
-node lantern/render.mjs lantern/samples          # cast sheet + 4 style-test frames
+node lantern/render.mjs lantern/samples          # cast sheet + 5 test frames
 node lantern/animate.mjs lantern/samples/oath-motion-test.mp4
+node lantern/animate.mjs lantern/samples/walk-motion-test.mp4 walk
 ```
 
 Samples: [cast sheet](lantern/samples/cast-sheet.png), [oath medium](lantern/samples/test-oath-medium.png),
 [Guan Yu close-up](lantern/samples/test-guanyu-closeup.png), [court wide](lantern/samples/test-court-wide.png),
-[fire rebellion](lantern/samples/test-fire-rebellion.png), [oath motion test](lantern/samples/oath-motion-test.mp4).
+[fire rebellion](lantern/samples/test-fire-rebellion.png), [oath motion test](lantern/samples/oath-motion-test.mp4),
+[walk contacts](lantern/samples/test-walk-contacts.png) (cyan = planted feet), [walk motion test](lantern/samples/walk-motion-test.mp4).
