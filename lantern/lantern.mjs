@@ -1,0 +1,359 @@
+// "Lantern" — code-drawn shadow puppets for the three-kingdoms-shadow skill.
+// Puppets are flat carved panels with pinned joints and visible rods, staged on a paper screen
+// lit from behind. Mirrors skills/three-kingdoms-shadow/references/puppet-bible.md and stage-library.md.
+// A puppet faces right; feet at (0,0); about 600 units tall at s = 1; neck pivot at (0,-500).
+
+export const INK = '#1E1208';
+export const SEAL = '#B3261E';
+export const GOLD = '#C9A24A';
+let uid = 0;
+const id = (p) => `${p}${++uid}`;
+const rad = (d) => (d * Math.PI) / 180;
+
+// ---------------- light moods (stage-library.md) ----------------
+export const MOODS = {
+  amber: { hot: '#F2E19F', mid: '#C0A979', edge: '#7A5930', hills: '#8A6F44', strip: '#7D582E', under: '#28140B', hole: '#F7E7B0' },
+  court: { hot: '#EFE6C8', mid: '#B9AE8E', edge: '#5E5440', hills: '#7C735A', strip: '#6A5A3C', under: '#1E1A12', hole: '#F4EEDA' },
+  night: { hot: '#5E6E9A', mid: '#33406A', edge: '#141A2E', hills: '#26304F', strip: '#2A2E44', under: '#0B0D18', hole: '#AFC0E8' },
+  fire: { hot: '#FF9A3D', mid: '#C8521E', edge: '#4A140A', hills: '#6E2412', strip: '#5A1E0E', under: '#1A0703', hole: '#FFD27A' },
+  omen: { hot: '#A7B08A', mid: '#6E755A', edge: '#2F3226', hills: '#4C5240', strip: '#40432F', under: '#15160F', hole: '#D8E0A0' },
+  oath: { hot: '#FFF6DC', mid: '#E7CE98', edge: '#B08A4E', hills: '#B89B66', strip: '#8A6436', under: '#2E190B', hole: '#FFF8E6' },
+};
+
+// Carved openwork patterns: light shapes that read as holes the lamp shines through.
+export function defs(m = MOODS.amber) {
+  const h = m.hole;
+  return `<defs>
+<filter id="blur2" x="-20%" y="-20%" width="140%" height="140%"><feGaussianBlur stdDeviation="2"/></filter>
+<filter id="blur6" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation="6"/></filter>
+<filter id="blur14" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="14"/></filter>
+<filter id="grain" x="0" y="0" width="100%" height="100%"><feTurbulence type="fractalNoise" baseFrequency=".9" numOctaves="2" seed="4"/><feColorMatrix values="0 0 0 0 .5  0 0 0 0 .4  0 0 0 0 .3  0 0 0 .07 0"/></filter>
+<pattern id="p-dots" width="18" height="18" patternUnits="userSpaceOnUse"><circle cx="9" cy="9" r="2.6" fill="${h}"/></pattern>
+<pattern id="p-scales" width="22" height="16" patternUnits="userSpaceOnUse"><path d="M0,8 A11,9 0 0 1 22,8 M-11,16 A11,9 0 0 1 11,16 M11,16 A11,9 0 0 1 33,16" fill="none" stroke="${h}" stroke-width="2.2"/></pattern>
+<pattern id="p-clouds" width="44" height="34" patternUnits="userSpaceOnUse"><path d="M6,20 q0,-9 9,-9 q3,-7 10,-4 q8,-3 11,5 q6,1 5,8 M26,32 q2,-5 7,-4" fill="none" stroke="${h}" stroke-width="2.4" stroke-linecap="round"/><circle cx="15" cy="20" r="2" fill="${h}"/></pattern>
+<pattern id="p-lattice" width="20" height="20" patternUnits="userSpaceOnUse"><path d="M10,2 L18,10 L10,18 L2,10 Z" fill="none" stroke="${h}" stroke-width="2"/></pattern>
+<pattern id="p-talisman" width="40" height="46" patternUnits="userSpaceOnUse"><path d="M20,6 v14 M12,12 h16 M14,26 q6,8 12,0 M20,30 v10" fill="none" stroke="${h}" stroke-width="2.4" stroke-linecap="round"/></pattern>
+<pattern id="p-dragon" width="56" height="40" patternUnits="userSpaceOnUse"><path d="M4,30 q10,-22 24,-10 t24,-8 M10,12 q4,-6 9,-2" fill="none" stroke="${h}" stroke-width="2.6" stroke-linecap="round"/><circle cx="40" cy="12" r="2.5" fill="${h}"/></pattern>
+<pattern id="p-stripes" width="14" height="14" patternUnits="userSpaceOnUse"><rect x="0" y="5" width="14" height="3" fill="${h}"/></pattern>
+<pattern id="p-leopard" width="22" height="18" patternUnits="userSpaceOnUse"><ellipse cx="7" cy="6" rx="4" ry="3" fill="${h}"/><ellipse cx="17" cy="14" rx="3.5" ry="2.6" fill="${h}"/></pattern>
+<pattern id="p-fret" width="40" height="24" patternUnits="userSpaceOnUse"><path d="M2,20 V4 H18 V14 H10 V10 M22,4 V20 H38 V10 H30 V14" fill="none" stroke="${h}" stroke-width="2.4"/></pattern>
+</defs>`;
+}
+
+// One carved leather panel: translucent dye, outline, stitched carving edge, openwork pattern.
+function panel(d, fill, pat, { op = 0.93, line = 4 } = {}) {
+  return `<path d="${d}" fill="${fill}" fill-opacity="${op}" stroke="${INK}" stroke-width="${line}" stroke-linejoin="round"/>` +
+    (pat ? `<path d="${d}" fill="url(#p-${pat})" opacity=".55"/>` : '') +
+    `<path d="${d}" fill="none" stroke="#F7E7B0" stroke-width="1.4" stroke-dasharray="2 7" opacity=".45"/>`;
+}
+const rivet = (x, y, r = 5) => `<circle cx="${x}" cy="${y}" r="${r}" fill="${GOLD}" stroke="${INK}" stroke-width="2"/>`;
+
+// ---------------- heads (profile, facing right; neck pivot at 0,0) ----------------
+const FACE = 'M -40,-50 C -44,-96 -6,-118 26,-104 C 36,-96 40,-84 40,-72 L 50,-54 L 41,-50 L 44,-42 L 40,-37 L 42,-30 C 36,-16 22,-10 6,-10 L -6,0 L -30,-12 C -40,-24 -40,-38 -40,-50 Z';
+
+function eye(kind) {
+  if (kind === 'phoenix') return `<path d="M 10,-70 Q 22,-78 34,-72 Q 22,-68 10,-70 Z" fill="${INK}"/><path d="M 8,-80 Q 22,-90 38,-82" fill="none" stroke="${INK}" stroke-width="4" stroke-linecap="round"/>`;
+  if (kind === 'round') return `<circle cx="24" cy="-70" r="9" fill="#FFF8E6" stroke="${INK}" stroke-width="3"/><circle cx="27" cy="-70" r="4.5" fill="${INK}"/><path d="M 6,-86 L 40,-90" stroke="${INK}" stroke-width="6" stroke-linecap="round"/>`;
+  if (kind === 'sharp') return `<path d="M 12,-70 L 36,-76 L 30,-68 Z" fill="${INK}"/><path d="M 8,-80 L 40,-88" stroke="${INK}" stroke-width="4" stroke-linecap="round"/>`;
+  if (kind === 'gentle') return `<path d="M 12,-70 Q 24,-77 36,-71 Q 24,-65 12,-70 Z" fill="#FFF8E6" stroke="${INK}" stroke-width="2.5"/><circle cx="27" cy="-70.5" r="3.6" fill="${INK}"/><path d="M 12,-82 Q 24,-88 36,-82" fill="none" stroke="${INK}" stroke-width="3" stroke-linecap="round"/>`;
+  return `<path d="M 12,-70 Q 24,-78 36,-70 Q 24,-64 12,-70 Z" fill="${INK}"/><path d="M 10,-82 Q 24,-88 38,-82" fill="none" stroke="${INK}" stroke-width="3.5" stroke-linecap="round"/>`;
+}
+function beard(kind, c = INK) {
+  const B = {
+    long: 'M 38,-30 C 34,-6 30,30 18,70 C 12,40 4,10 2,-12 Z',
+    flowing: 'M 42,-34 C 60,0 66,60 58,130 C 44,90 26,50 0,0 C 16,-8 30,-16 42,-34 Z',
+    thin: 'M 38,-30 C 36,-10 34,10 28,36 C 22,16 16,0 12,-12 Z',
+    whiskers: 'M 46,-40 L 66,-34 L 46,-30 L 64,-20 L 42,-22 L 58,-6 L 36,-14 L 44,8 L 26,-10 L 22,12 L 12,-10 Z',
+    goatee: 'M 36,-28 C 36,-16 32,-4 28,6 C 22,-4 20,-14 22,-24 Z M 34,-40 Q 46,-38 50,-30',
+    white: 'M 40,-32 C 40,0 34,40 22,74 C 14,40 6,20 -4,0 C 12,-8 26,-14 40,-32 Z',
+  };
+  if (kind === 'flowing' || kind === 'white') {
+    // strand beard: separate carved strands that flow forward from the chin, light shows between them
+    const col = c, n = 9;
+    let o = `<path d="M 44,-34 C 34,-14 16,-8 2,-6 C 20,0 40,-8 44,-34 Z" fill="${col}" stroke="${INK}" stroke-width="2"/>`;
+    for (let i = 0; i < n; i++) {
+      const sx = 4 + i * 5, len = (kind === 'white' ? 90 : 130) - Math.abs(i - 5) * 9;
+      o += `<path d="M ${sx},${-12 + i * -2} C ${sx + 10},${len * 0.4} ${sx + 18 + i * 2},${len * 0.75} ${sx + 26 + i * 3},${len}" fill="none" stroke="${INK}" stroke-width="7" stroke-linecap="round"/>` +
+        `<path d="M ${sx},${-12 + i * -2} C ${sx + 10},${len * 0.4} ${sx + 18 + i * 2},${len * 0.75} ${sx + 26 + i * 3},${len}" fill="none" stroke="${col}" stroke-width="4" stroke-linecap="round"/>`;
+    }
+    return o;
+  }
+  if (!B[kind]) return '';
+  return `<path d="${B[kind]}" fill="${c}" stroke="${INK}" stroke-width="2" stroke-linejoin="round"/>` +
+    (kind === 'flowing' || kind === 'long' ? `<path d="M 30,-20 C 28,20 24,50 20,70 M 20,-14 C 18,20 16,40 14,56" fill="none" stroke="#F7E7B0" stroke-width="1.5" opacity=".35"/>` : '');
+}
+function hat(kind, c) {
+  const H = {
+    scholar: `<path d="M -42,-88 C -40,-122 30,-130 34,-100 L 30,-90 L -42,-86 Z" fill="${INK}" stroke="${INK}" stroke-width="3"/><path d="M -44,-100 C -80,-104 -92,-92 -96,-80 C -80,-88 -62,-92 -44,-92 Z" fill="${INK}"/><path d="M -40,-92 C -70,-80 -80,-64 -82,-52 C -66,-64 -52,-74 -38,-82 Z" fill="${INK}" opacity=".9"/>`,
+    scarf: `<path d="M -46,-60 C -52,-120 30,-134 40,-92 L 36,-82 C 10,-92 -20,-88 -38,-72 L -36,-40 C -46,-40 -50,-50 -46,-60 Z" fill="${c}" fill-opacity=".95" stroke="${INK}" stroke-width="3.5"/><path d="M -36,-70 C -60,-50 -66,-20 -62,6 C -52,-14 -44,-36 -30,-54 Z" fill="${c}" stroke="${INK}" stroke-width="3"/><path d="M -46,-60 C -52,-120 30,-134 40,-92" fill="url(#p-clouds)" opacity=".5"/>`,
+    band: `<path d="M -44,-78 C -40,-112 30,-120 40,-88 L 38,-76 C 10,-86 -20,-86 -44,-70 Z" fill="${INK}"/><path d="M -46,-80 L 40,-92 L 42,-80 L -46,-68 Z" fill="${c}" stroke="${INK}" stroke-width="3"/><path d="M -46,-80 L 40,-92 L 42,-80 L -46,-68 Z" fill="url(#p-leopard)" opacity=".7"/><path d="M -46,-74 L -70,-60 L -60,-74 L -76,-80 Z" fill="${c}" stroke="${INK}" stroke-width="2.5"/>`,
+    yellow: `<path d="M -46,-62 C -50,-120 34,-130 40,-90 L 36,-80 C 6,-90 -24,-84 -40,-68 Z" fill="${c}" stroke="${INK}" stroke-width="3.5"/><path d="M -46,-62 C -50,-120 34,-130 40,-90" fill="url(#p-talisman)" opacity=".5"/><path d="M -44,-70 Q -70,-60 -78,-36 Q -62,-50 -46,-56 Z" fill="${c}" stroke="${INK}" stroke-width="2.5"/>`,
+    crown: `<path d="M -36,-92 L 30,-92 L 26,-120 L -32,-120 Z" fill="${INK}"/><rect x="-62" y="-132" width="120" height="12" rx="3" fill="${c}" stroke="${INK}" stroke-width="3"/>` +
+      Array.from({ length: 5 }, (_, i) => `<line x1="${36 + i * 5}" y1="-120" x2="${36 + i * 5}" y2="-70" stroke="${INK}" stroke-width="1.5"/><circle cx="${36 + i * 5}" cy="${-110 + (i % 2) * 10}" r="2.6" fill="${GOLD}"/><circle cx="${36 + i * 5}" cy="${-90 + (i % 2) * 8}" r="2.6" fill="#B3261E"/>`).join('') +
+      `<line x1="-58" y1="-120" x2="-58" y2="-80" stroke="${INK}" stroke-width="1.5"/><circle cx="-58" cy="-92" r="3" fill="${GOLD}"/>`,
+    court: `<path d="M -42,-86 L -36,-150 L 26,-150 L 32,-92 Z" fill="${INK}" stroke="${INK}" stroke-width="3"/><path d="M -36,-150 L 26,-150 L 24,-136 L -36,-136 Z" fill="${c}"/><path d="M -42,-100 L 32,-104" stroke="${GOLD}" stroke-width="3"/>`,
+    helmet: `<path d="M -46,-60 C -52,-126 36,-136 42,-86 L 40,-70 L 24,-84 C 0,-92 -26,-88 -42,-58 Z" fill="${INK}" stroke="${INK}" stroke-width="3"/><path d="M -46,-60 C -52,-126 36,-136 42,-86" fill="url(#p-scales)" opacity=".35"/><path d="M -4,-122 C -20,-170 -60,-176 -84,-150 C -60,-152 -36,-146 -14,-118 Z" fill="${c}" stroke="${INK}" stroke-width="3"/><path d="M -40,-70 L -50,-30 L -36,-36 Z" fill="${INK}"/>`,
+    official: `<path d="M -42,-88 C -40,-124 30,-130 34,-100 L 30,-90 L -42,-86 Z" fill="${INK}"/><rect x="-74" y="-104" width="140" height="8" rx="4" fill="${INK}"/>`,
+    topknot: `<path d="M -40,-80 C -40,-112 26,-118 34,-96 L -40,-74 Z" fill="${INK}"/><circle cx="-14" cy="-118" r="14" fill="${INK}"/><rect x="-30" y="-122" width="32" height="6" fill="${c || GOLD}"/>`,
+  };
+  return H[kind] || '';
+}
+function facePaint(kind) {
+  if (kind === 'fierce') return `<path d="M 40,-72 L 50,-54 L 41,-50 L 44,-42 L 36,-40 C 20,-46 8,-56 4,-70 C 2,-84 12,-96 30,-98 C 36,-92 40,-84 40,-72 Z" fill="${INK}" opacity=".88"/><path d="M -20,-60 C -10,-80 0,-92 14,-96 C 4,-84 -2,-70 -6,-50 Z" fill="${INK}" opacity=".8"/>`;
+  if (kind === 'redline') return `<path d="M 6,-96 Q 14,-80 10,-60" stroke="${INK}" stroke-width="2.5" fill="none" opacity=".5"/><path d="M 28,-58 Q 32,-48 26,-40" stroke="${INK}" stroke-width="2" fill="none" opacity=".4"/>`;
+  if (kind === 'cunning') return `<path d="M 8,-60 Q 16,-56 30,-60" stroke="${INK}" stroke-width="2" fill="none"/><path d="M 0,-94 Q 6,-84 4,-74" stroke="${INK}" stroke-width="2" fill="none" opacity=".5"/>`;
+  if (kind === 'gaunt') return `<path d="M 8,-48 Q 18,-40 26,-46" stroke="${INK}" stroke-width="2" fill="none" opacity=".6"/><path d="M 0,-58 Q 6,-48 0,-38" stroke="${INK}" stroke-width="2" fill="none" opacity=".5"/>`;
+  return '';
+}
+const mouth = (kind) => kind === 'smile' ? `<path d="M 26,-34 Q 34,-30 40,-36" fill="none" stroke="${INK}" stroke-width="2.5" stroke-linecap="round"/>` : kind === 'shout' ? `<path d="M 30,-40 L 42,-36 L 32,-28 Z" fill="${INK}"/>` : '';
+
+export function head(c) {
+  let s = panel(FACE, c.face, null, { op: 0.96, line: 3.5 });
+  s += facePaint(c.paint) + `<g transform="translate(24,-72) scale(1.3) translate(-24,72)">${eye(c.eye)}</g>` + mouth(c.mouth);
+  s += `<path d="M 40,-50 L 46,-52" stroke="${INK}" stroke-width="2"/>`; // nostril line
+  s += beard(c.beard, c.beardColor) + hat(c.hat, c.hatColor);
+  s += `<circle cx="-14" cy="-56" r="6" fill="none" stroke="${INK}" stroke-width="2" opacity=".6"/>`; // ear
+  return s;
+}
+
+// ---------------- full puppet ----------------
+// pose: { head: tilt°, arms: [farShoulder°, farElbow°, nearShoulder°, nearElbow°], legs: [far°, near°], lean° }
+export const POSES = {
+  stand: { head: 0, arms: [8, 20, 14, 30], legs: [-4, 4], lean: 0 },
+  speak: { head: -4, arms: [10, 20, 60, 40], legs: [-4, 4], lean: 2 },
+  point: { head: -6, arms: [6, 16, 84, 4], legs: [-6, 6], lean: 3 },
+  bow: { head: 18, arms: [40, 60, 44, 66], legs: [-2, 2], lean: 16 },
+  oath: { head: -10, arms: [30, 70, 100, 50], legs: [-4, 4], lean: -2 },
+  cup: { head: -14, arms: [30, 80, 70, 76], legs: [-4, 4], lean: -2 },
+  weapon: { head: -2, arms: [20, 40, 40, 70], legs: [-10, 10], lean: 0 },
+  walkA: { head: 0, arms: [-18, 20, 26, 26], legs: [-18, 16], lean: 4 },
+  walkB: { head: 0, arms: [24, 24, -14, 18], legs: [16, -18], lean: 4 },
+  sleeves: { head: 6, arms: [26, 86, 30, 90], legs: [-3, 3], lean: 6 },
+  seated: { head: 0, arms: [20, 70, 30, 70], legs: [0, 0], lean: 0, seated: true },
+};
+
+export function blendPose(a, b, k) {
+  const A = typeof a === 'string' ? POSES[a] : a, B = typeof b === 'string' ? POSES[b] : b;
+  const m = (x, y) => x + (y - x) * k;
+  return { head: m(A.head, B.head), arms: A.arms.map((v, i) => m(v, B.arms[i])), legs: A.legs.map((v, i) => m(v, B.legs[i])), lean: m(A.lean || 0, B.lean || 0), seated: B.seated };
+}
+// rod-pulled ease: slight lag then overshoot (puppet physics)
+export const rodEase = (k) => { k = Math.max(0, Math.min(1, k)); const c = 1.4; return 1 + (c + 1) * Math.pow(k - 1, 3) + c * Math.pow(k - 1, 2); };
+
+function arm(c, sh, a1, a2, near) {
+  const L1 = 120 * (c.armLen || 1), L2 = 112 * (c.armLen || 1);
+  const sw = c.sleeve === 'wide' ? 66 : c.sleeve === 'long' ? 76 : 40;
+  const fill = near ? c.robe : shadeHex(c.robe, 0.72);
+  const pat = c.pattern;
+  // upper arm and forearm as tapering sleeve panels in local (down = +y) coordinates
+  const up = `M -20,-6 L 20,-6 L 22,${L1} L -22,${L1} Z`;
+  const fw = sw / 2;
+  const fore = c.sleeve === 'tight' || !c.sleeve
+    ? `M -20,0 L 20,0 L 16,${L2} L -16,${L2} Z`
+    : `M -18,0 L 18,0 L ${fw * 0.8},${L2 + 4} L ${-fw},${L2 + 10} Z`;
+  const hand = c.sleeve === 'long' ? '' : `<path d="M -11,${L2 + 4} q 0,22 12,26 q 12,-2 12,-16 l -2,-12 Z" fill="${c.face}" stroke="${INK}" stroke-width="3"/>`;
+  const svg = `<g transform="translate(${sh[0]},${sh[1]}) rotate(${-a1})">${panel(up, fill, pat)}${rivet(0, 0)}` +
+    `<g transform="translate(0,${L1}) rotate(${-a2})">${panel(fore, fill, pat)}${c.cuff ? `<path d="M -18,${L2 - 26} L 18,${L2 - 26}" stroke="${c.cuff}" stroke-width="8"/>` : ''}${hand}${rivet(0, 0)}</g></g>`;
+  const ex = sh[0] + L1 * Math.sin(rad(a1)), ey = sh[1] + L1 * Math.cos(rad(a1));
+  const t = rad(a1 + a2);
+  const hand_ = [ex + (L2 + 18) * Math.sin(t), ey + (L2 + 18) * Math.cos(t)];
+  return { svg, hand: hand_, ang: a1 + a2 };
+}
+function leg(c, hip, a, near) {
+  const fill = near ? c.trousers : shadeHex(c.trousers, 0.72);
+  const L = 250;
+  const d = `M -24,0 L 24,0 L 20,${L - 30} L -18,${L - 30} Z`;
+  const boot = `M -20,${L - 34} L 22,${L - 34} L 26,${L - 6} Q 52,${L - 6} 58,${L} L -22,${L} Z`;
+  return `<g transform="translate(${hip[0]},${hip[1]}) rotate(${-a})">${panel(d, fill, null)}${panel(boot, c.boots || INK, null, { line: 3 })}</g>`;
+}
+export function shadeHex(hex, f) {
+  const n = parseInt(hex.slice(1), 16);
+  const c = [(n >> 16) & 255, (n >> 8) & 255, n & 255].map((v) => Math.round(v * f));
+  return '#' + c.map((v) => v.toString(16).padStart(2, '0')).join('');
+}
+
+function weapon(kind, [x, y], ang) {
+  const W = {
+    glaive: `<line x1="0" y1="-330" x2="0" y2="230" stroke="${INK}" stroke-width="9"/><line x1="0" y1="-330" x2="0" y2="230" stroke="#6B4A2A" stroke-width="5"/>` +
+      `<path d="M -6,-320 C 40,-360 70,-430 40,-500 C 30,-440 10,-400 -6,-380 Z" fill="#C9D3D6" fill-opacity=".9" stroke="${INK}" stroke-width="4"/><path d="M -6,-330 C -30,-340 -40,-360 -30,-380 C -20,-362 -10,-352 -6,-346 Z" fill="${'#2F6B3E'}" stroke="${INK}" stroke-width="3"/><circle cx="-4" cy="-338" r="10" fill="${GOLD}" stroke="${INK}" stroke-width="3"/>`,
+    serpent: `<line x1="0" y1="-360" x2="0" y2="240" stroke="${INK}" stroke-width="8"/><line x1="0" y1="-360" x2="0" y2="240" stroke="#3B2A1A" stroke-width="4"/>` +
+      `<path d="M -8,-360 C 6,-380 -10,-400 6,-420 C -6,-440 10,-460 0,-500 C 14,-470 22,-440 12,-420 C 24,-400 10,-380 10,-360 Z" fill="#C9D3D6" stroke="${INK}" stroke-width="4"/><path d="M -14,-360 Q 0,-340 14,-360" fill="#B3261E" stroke="${INK}" stroke-width="2"/>`,
+    swords: `<g transform="rotate(-8)"><rect x="-5" y="-250" width="10" height="230" fill="#C9D3D6" stroke="${INK}" stroke-width="3"/><rect x="-18" y="-24" width="36" height="9" fill="${GOLD}" stroke="${INK}" stroke-width="2"/><rect x="-5" y="-15" width="10" height="34" fill="#6B4A2A" stroke="${INK}" stroke-width="2"/></g>` +
+      `<g transform="rotate(10) translate(18,0)"><rect x="-5" y="-240" width="10" height="220" fill="#B9C3C6" stroke="${INK}" stroke-width="3"/><rect x="-18" y="-24" width="36" height="9" fill="${GOLD}" stroke="${INK}" stroke-width="2"/></g>`,
+    staff: `<line x1="0" y1="-300" x2="0" y2="260" stroke="${INK}" stroke-width="10"/><line x1="0" y1="-300" x2="0" y2="260" stroke="#7A5A30" stroke-width="5"/>` +
+      Array.from({ length: 8 }, (_, i) => `<line x1="-7" y1="${-260 + i * 64}" x2="7" y2="${-260 + i * 64}" stroke="${INK}" stroke-width="3"/>`).join('') +
+      `<path d="M 0,-300 C -24,-310 -24,-340 0,-348 C -14,-360 -14,-382 0,-388 C 14,-382 14,-360 0,-348 C 24,-340 24,-310 0,-300 Z" fill="#D9A520" stroke="${INK}" stroke-width="3"/>`,
+    cup: `<path d="M -16,-20 L 16,-20 L 10,6 L -10,6 Z" fill="${GOLD}" stroke="${INK}" stroke-width="3"/>`,
+    tablet: `<rect x="-8" y="-90" width="16" height="110" rx="4" fill="#E8DCC0" stroke="${INK}" stroke-width="3"/>`,
+  };
+  if (!W[kind]) return '';
+  return `<g transform="translate(${x},${y}) rotate(${ang}) scale(.85)">${W[kind]}</g>`;
+}
+
+const ROD = (x1, y1, x2, y2) => `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="${INK}" stroke-width="3.2" opacity=".75"/><line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="#8A6A40" stroke-width="1.2" opacity=".6"/>`;
+
+// The puppet. o: { x, y (feet), s, pose (name or object), flip, rods (default true), shadow, hold, holdAng, dim }
+export function puppet(c, o = {}) {
+  const { x = 0, y = 0, s = 1, flip = false, rods = true, shadow = true, hold = c.weapon, holdAng = c.weaponAng ?? 0, dim = 0 } = o;
+  const P = typeof o.pose === 'string' ? POSES[o.pose] : (o.pose || POSES.stand);
+  const H = c.height || 1;
+  const [fa1, fa2, na1, na2] = P.arms;
+  const neck = [0, -500];
+  const shF = [-6, -470], shN = [10, -470];
+  const farArm = arm(c, shF, fa1, fa2, false), nearArm = arm(c, shN, na1, na2, true);
+  const hip = [0, -250];
+  let g = '';
+  // far side: arm, leg
+  g += farArm.svg;
+  if (!P.seated) g += leg(c, [hip[0] - 8, hip[1]], P.legs[0], false) + leg(c, [hip[0] + 8, hip[1]], P.legs[1], true);
+  // robe / armor torso
+  const w = c.build === 'broad' ? 1.22 : c.build === 'slim' ? 0.92 : 1;
+  const hem = P.seated ? -120 : (c.hem ?? -110);
+  const torso = `M ${-34 * w},-490 L ${38 * w},-490 Q ${52 * w},-470 ${50 * w},-420 L ${46 * w},-330 L ${90 * w},${hem} L ${-86 * w},${hem} L ${-44 * w},-330 L ${-48 * w},-420 Q ${-50 * w},-470 ${-34 * w},-490 Z`;
+  g += panel(torso, c.robe, c.pattern);
+  if (c.armor) g += panel(`M ${-44 * w},-470 L ${48 * w},-470 L ${56 * w},-280 L ${-54 * w},-280 Z`, c.armor, 'scales');
+  if (c.cloak) g += panel(`M ${-44 * w},-488 C ${-110 * w},-400 ${-130 * w},-200 ${-120 * w},${hem + 30} L ${-70 * w},${hem} L ${-62 * w},-330 Z`, c.cloak, 'clouds');
+  g += `<path d="M -6,-488 L ${40 * w},-330" stroke="${INK}" stroke-width="4"/><path d="M -2,-488 L ${44 * w},-332" stroke="${c.trim || GOLD}" stroke-width="3" opacity=".8"/>`; // crossed lapel
+  if (c.sash) g += panel(`M ${-46 * w},-344 L ${48 * w},-344 L ${50 * w},-314 L ${-50 * w},-314 Z`, c.sash, null, { line: 3 }) + panel(`M ${10 * w},-316 L ${26 * w},-316 L ${30 * w},-220 L ${8 * w},-230 Z`, c.sash, null, { line: 3 });
+  g += `<path d="M ${-82 * w + 6},${hem - 18} L ${86 * w - 6},${hem - 18}" stroke="${c.trim || GOLD}" stroke-width="5" opacity=".8"/>`;
+  if (P.seated) g += panel(`M ${-70 * w},${hem} L ${110 * w},${hem} L ${110 * w},${hem + 40} L ${-70 * w},${hem + 40} Z`, c.robe, c.pattern) + leg(c, [70, hem + 20], -90, true);
+  g += rivet(0, -250, 6);
+  // head
+  g += `<g transform="translate(${neck[0]},${neck[1]}) rotate(${P.head}) scale(1.22)">${head(c)}</g>` + rivet(0, -500, 5);
+  // near arm and held weapon
+  const wpn = hold ? weapon(hold, nearArm.hand, holdAng + (hold === 'cup' ? 0 : 0)) : '';
+  if (hold && c.weaponBehind) g = wpn + g;
+  g += nearArm.svg;
+  if (hold && !c.weaponBehind) g += wpn;
+  // rods
+  let r = '';
+  if (rods) {
+    r += ROD(neck[0] + 4, neck[1] + 10, neck[0] - 40, 900);
+    r += ROD(nearArm.hand[0], nearArm.hand[1], nearArm.hand[0] + 60, 900);
+    r += ROD(farArm.hand[0], farArm.hand[1], farArm.hand[0] - 30, 900);
+  }
+  const body = `<g transform="rotate(${P.lean || 0},0,-250)">${g}</g>`;
+  const sh = shadow ? `<g transform="translate(16,10)" opacity=".28" filter="url(#blur6)"><g style="filter:brightness(0)">${body}</g></g>` : '';
+  const dimmer = dim ? `<g opacity="${dim}">${body}</g>` : '';
+  const sx = (flip ? -1 : 1) * s * H;
+  return `<g transform="translate(${x},${y}) scale(${sx},${s * H})">${r}${sh}${body}${dimmer}</g>`;
+}
+
+// ---------------- cast (puppet-bible.md) ----------------
+export const CAST = {
+  liuBei: { name: 'Liu Bei', zh: '刘备', role: 'the humble heir', face: '#EFD9B4', eye: 'gentle', beard: 'thin', hat: 'scholar', robe: '#E8DCC0', pattern: 'clouds', sash: '#6F8A5A', trim: '#6F8A5A', sleeve: 'wide', armLen: 1.22, trousers: '#5A4630', weapon: 'swords', weaponAng: 0 },
+  guanYu: { name: 'Guan Yu', zh: '关羽', role: 'the loyal one', face: '#A3261C', paint: 'redline', eye: 'phoenix', beard: 'flowing', hat: 'scarf', hatColor: '#2F6B3E', robe: '#2F6B3E', pattern: 'clouds', armor: '#6B5A3A', trim: GOLD, sleeve: 'wide', trousers: '#3A3020', height: 1.08, weapon: 'glaive', weaponAng: -4 },
+  zhangFei: { name: 'Zhang Fei', zh: '张飞', role: 'the fierce one', face: '#F1E6D2', paint: 'fierce', eye: 'round', beard: 'whiskers', mouth: 'shout', hat: 'band', hatColor: '#3A2A1A', robe: '#2A2420', pattern: 'scales', armor: '#3A302A', trim: '#B3261E', build: 'broad', sleeve: 'tight', cuff: '#B3261E', trousers: '#1E1A16', weapon: 'serpent', weaponAng: 6 },
+  zhangJue: { name: 'Zhang Jue', zh: '张角', role: 'the Yellow Turban prophet', face: '#D8C29A', paint: 'gaunt', eye: 'sharp', beard: 'thin', beardColor: '#8A8478', hat: 'yellow', hatColor: '#D9A520', robe: '#D9A520', pattern: 'talisman', trim: INK, sleeve: 'wide', build: 'slim', trousers: '#5A4630', weapon: 'staff' },
+  emperorLing: { name: 'Emperor Ling', zh: '汉灵帝', role: 'the Son of Heaven', face: '#D9B34A', eye: 'gentle', beard: 'goatee', hat: 'crown', hatColor: GOLD, robe: '#2A2420', pattern: 'dragon', trim: GOLD, sash: GOLD, sleeve: 'wide', trousers: '#2A2420' },
+  zhangRang: { name: 'Zhang Rang', zh: '张让', role: 'the chief eunuch', face: '#F4EEE2', paint: 'cunning', eye: 'sharp', mouth: 'smile', hat: 'court', hatColor: '#5B2B4A', robe: '#5B2B4A', pattern: 'lattice', trim: GOLD, sleeve: 'long', trousers: '#2E1A26', build: 'slim' },
+  caoCao: { name: 'Cao Cao', zh: '曹操', role: 'the ambitious officer', face: '#F4EEE2', paint: 'cunning', eye: 'sharp', beard: 'goatee', hat: 'helmet', hatColor: '#B3261E', robe: '#2A2420', armor: '#3A302A', cloak: '#8C1F1F', pattern: 'scales', trim: '#B3261E', sleeve: 'tight', trousers: '#1E1A16', weapon: 'swords', weaponAng: 4 },
+  luZhi: { name: 'Lu Zhi', zh: '卢植', role: "Liu Bei's teacher", face: '#E6CFA6', eye: 'gentle', beard: 'white', beardColor: '#F2EEE6', hat: 'official', robe: '#2F3E5C', pattern: 'clouds', sash: '#8A7A50', trim: GOLD, sleeve: 'wide', trousers: '#2A2A2A', weapon: 'tablet' },
+};
+export const EXTRAS = {
+  peasant: (i = 0) => ({ face: '#E2C79A', eye: i % 2 ? 'gentle' : 'almond', beard: i % 3 === 0 ? 'thin' : '', hat: 'topknot', hatColor: '#7A5A30', robe: ['#B59863', '#A88A5A', '#C2A676'][i % 3], pattern: 'dots', trim: '#7A5A30', sleeve: 'tight', trousers: '#6A5030', build: 'slim' }),
+  turban: (i = 0) => ({ face: '#E2C79A', eye: 'sharp', beard: i % 2 ? 'thin' : '', hat: 'yellow', hatColor: '#D9A520', robe: ['#8A6A3A', '#7A5A30'][i % 2], pattern: 'dots', trim: '#D9A520', sleeve: 'tight', trousers: '#4A3A24', weapon: 'serpent' }),
+  soldier: (i = 0) => ({ face: '#E2C79A', eye: 'almond', beard: i % 2 ? 'goatee' : '', hat: 'helmet', hatColor: '#7A2E1E', robe: '#7A2E1E', armor: '#5A2418', pattern: 'scales', trim: GOLD, sleeve: 'tight', trousers: '#3A1A12', weapon: 'serpent' }),
+  official: (i = 0) => ({ face: '#E6CFA6', eye: 'gentle', beard: ['goatee', 'thin', 'long'][i % 3], hat: 'official', robe: ['#2F3E5C', '#5B2B4A', '#3E4A2E'][i % 3], pattern: 'lattice', sleeve: 'wide', trousers: '#2A2A2A', weapon: 'tablet' }),
+};
+
+// ---------------- stage ----------------
+export function stage(mood = 'amber', { strip = 900, hills = true, lampX = 900, lampY = 300, grainOn = true } = {}) {
+  const m = MOODS[mood];
+  const g = id('lamp');
+  let s = `<defs><radialGradient id="${g}" cx="${lampX}" cy="${lampY}" r="1300" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="${m.hot}"/><stop offset=".45" stop-color="${m.mid}"/><stop offset="1" stop-color="${m.edge}"/></radialGradient></defs>`;
+  s += `<rect x="-400" y="-400" width="2720" height="1880" fill="url(#${g})"/>`;
+  if (hills) {
+    const ridge = (y, amp, ph, op, blur) => {
+      let d = `M -400,${y}`;
+      for (let x = -400; x <= 2320; x += 80) d += ` L ${x},${(y - amp * (0.5 + 0.5 * Math.sin(x / 210 + ph)) - amp * 0.4 * Math.sin(x / 97 + ph * 2)).toFixed(1)}`;
+      d += ` L 2320,${strip} L -400,${strip} Z`;
+      return `<path d="${d}" fill="${m.hills}" opacity="${op}" ${blur ? 'filter="url(#blur2)"' : ''}/>`;
+    };
+    s += ridge(strip - 420, 220, 0.3, 0.22, true) + ridge(strip - 300, 160, 1.7, 0.3, true) + ridge(strip - 170, 90, 3.1, 0.38, false);
+  }
+  s += `<rect x="-400" y="${strip}" width="2720" height="34" fill="${m.strip}" stroke="${INK}" stroke-width="3"/><rect x="-400" y="${strip + 5}" width="2720" height="24" fill="url(#p-fret)" opacity=".55"/>`;
+  s += `<rect x="-400" y="${strip + 34}" width="2720" height="800" fill="${m.under}"/>`;
+  return s;
+}
+// top layer: paper grain + vignette (draw last)
+export function screenFX(mood = 'amber') {
+  const m = MOODS[mood];
+  const v = id('vig');
+  return `<rect width="1920" height="1080" filter="url(#grain)" opacity=".9"/>` +
+    `<defs><radialGradient id="${v}" cx="50%" cy="45%" r="75%"><stop offset=".6" stop-color="${m.under}" stop-opacity="0"/><stop offset="1" stop-color="${m.under}" stop-opacity=".55"/></radialGradient></defs><rect width="1920" height="1080" fill="url(#${v})"/>`;
+}
+
+// ---------------- props & graphics ----------------
+export function blossomTree(x, y, s = 1, flip = false) {
+  let t = `<path d="M 0,0 C -10,-120 20,-240 0,-360 C -20,-420 -60,-470 -100,-500 M 2,-300 C 40,-360 100,-400 140,-470 M 0,-200 C -40,-240 -90,-260 -140,-330" fill="none" stroke="${INK}" stroke-width="18" stroke-linecap="round"/>`;
+  t += `<path d="M 0,0 C -10,-120 20,-240 0,-360 C -20,-420 -60,-470 -100,-500 M 2,-300 C 40,-360 100,-400 140,-470 M 0,-200 C -40,-240 -90,-260 -140,-330" fill="none" stroke="#6B4A2A" stroke-width="10" stroke-linecap="round"/>`;
+  const pts = [[-100, -500], [140, -470], [-140, -330], [-30, -420], [60, -430], [100, -380], [-80, -380], [0, -480]];
+  for (const [px, py] of pts) for (let i = 0; i < 7; i++) { const a = i * 0.9, r = 26 + (i % 3) * 14; t += blossom(px + Math.cos(a) * r, py + Math.sin(a) * r * 0.8, 11 + (i % 2) * 3); }
+  return `<g transform="translate(${x},${y}) scale(${flip ? -s : s},${s})">${t}</g>`;
+}
+export function blossom(x, y, r = 12) {
+  let p = '';
+  for (let i = 0; i < 5; i++) { const a = (i / 5) * Math.PI * 2; p += `<circle cx="${(x + Math.cos(a) * r * 0.6).toFixed(1)}" cy="${(y + Math.sin(a) * r * 0.6).toFixed(1)}" r="${(r * 0.5).toFixed(1)}" fill="#E8B4B0" fill-opacity=".9" stroke="${INK}" stroke-width="1.5"/>`; }
+  return p + `<circle cx="${x}" cy="${y}" r="${r * 0.25}" fill="${GOLD}"/>`;
+}
+export function altar(x, y, s = 1) {
+  return `<g transform="translate(${x},${y}) scale(${s})">` + panel('M -160,-130 L 160,-130 L 150,-110 L -150,-110 Z', '#5A3A20', 'fret') + panel('M -140,-110 L -126,-110 L -126,0 L -140,0 Z M 126,-110 L 140,-110 L 140,0 L 126,0 Z', '#5A3A20', null) +
+    panel('M -40,-130 L 40,-130 L 30,-190 L -30,-190 Z', '#8A6A3A', 'dragon') + [-14, 0, 14].map((dx) => `<line x1="${dx}" y1="-190" x2="${dx}" y2="-260" stroke="${INK}" stroke-width="3"/><circle cx="${dx}" cy="-262" r="3" fill="#FF9A3D"/>`).join('') +
+    `<path d="M 0,-262 C -20,-320 30,-360 0,-430 C 30,-380 -10,-330 20,-270" fill="none" stroke="#FFF8E6" stroke-width="3" opacity=".5"/></g>`;
+}
+export function throne(x, y, s = 1) {
+  let t = '';
+  for (let i = 0; i < 5; i++) t += panel(`M ${-260 + i * 34},${-i * 36} L ${260 - i * 34},${-i * 36} L ${260 - i * 34},${-i * 36 - 36} L ${-260 + i * 34},${-i * 36 - 36} Z`, '#5A3A20', i % 2 ? 'fret' : null, { line: 3 });
+  t += panel('M -150,-180 L 150,-180 L 150,-560 L -150,-560 Z', '#7A5A30', 'lattice');
+  t += panel('M -200,-560 L 200,-560 L 170,-610 L -170,-610 Z', '#5A3A20', 'dragon');
+  return `<g transform="translate(${x},${y}) scale(${s})">${t}</g>`;
+}
+export function pillar(x, y, h = 760) {
+  let p = panel(`M -22,0 L 22,0 L 22,${-h} L -22,${-h} Z`, '#3A2414', null);
+  for (let i = 1; i < h / 60; i++) p += `<circle cx="${x * 0}" cy="${-i * 60}" r="7" fill="${GOLD}" stroke="${INK}" stroke-width="2"/>`;
+  return `<g transform="translate(${x},${y})">${p}</g>`;
+}
+export function banner(x, y, color, glyph, s = 1) {
+  return `<g transform="translate(${x},${y}) scale(${s})"><line x1="0" y1="0" x2="0" y2="-520" stroke="${INK}" stroke-width="8"/>` + panel('M 4,-510 L 120,-510 L 120,-300 L 62,-330 L 4,-300 Z', color, 'talisman') +
+    `<text x="62" y="-400" text-anchor="middle" font-family="'Noto Serif SC', serif" font-weight="700" font-size="64" fill="${INK}">${glyph}</text></g>`;
+}
+export function campfire(x, y, T = 0, s = 1) {
+  const f = 1 + 0.08 * Math.sin(T * 13);
+  return `<g transform="translate(${x},${y}) scale(${s})"><ellipse cx="0" cy="-60" rx="160" ry="120" fill="#FFB347" opacity=".35" filter="url(#blur14)"/>` +
+    `<path d="M -60,0 L 60,-20 M -60,-20 L 60,0" stroke="${INK}" stroke-width="16"/><g transform="scale(1,${f})">` +
+    panel('M -50,-10 C -60,-80 -20,-110 -10,-170 C 10,-120 30,-140 30,-190 C 60,-120 70,-60 50,-10 Z', '#FF9A3D', null, { line: 3 }) +
+    panel('M -20,-10 C -26,-60 0,-80 6,-120 C 20,-80 34,-60 20,-10 Z', '#FFD27A', null, { line: 2 }) + `</g></g>`;
+}
+export function caption(text, mood = 'amber') {
+  const w = Math.min(1500, text.length * 22 + 160);
+  return `<g transform="translate(${960 - w / 2},${1080 - 120})"><rect width="${w}" height="84" rx="6" fill="#2B1A0E" fill-opacity=".92" stroke="${GOLD}" stroke-width="2.5"/><rect x="5" y="5" width="${w - 10}" height="74" rx="4" fill="none" stroke="${GOLD}" stroke-width="1" opacity=".5"/>` +
+    `<rect x="22" y="20" width="44" height="44" rx="5" fill="${GOLD}" opacity=".9"/><text x="44" y="53" text-anchor="middle" font-family="'Noto Serif SC', serif" font-weight="700" font-size="32" fill="#2B1A0E">说</text>` +
+    `<text x="88" y="56" font-family="'Cormorant Garamond', serif" font-weight="600" font-size="46" fill="#F7E7B0">${text}</text></g>`;
+}
+export function nameCard(c, x, y, s = 1) {
+  const zh = c.zh;
+  const sw = 26 + zh.length * 58;
+  return `<g transform="translate(${x},${y}) scale(${s})"><rect width="${sw}" height="96" rx="8" fill="${SEAL}" stroke="#7A1610" stroke-width="4"/><rect x="7" y="7" width="${sw - 14}" height="82" rx="5" fill="none" stroke="#F7E7B0" stroke-width="2.5"/>` +
+    `<text x="${sw / 2}" y="70" text-anchor="middle" font-family="'Noto Serif SC', serif" font-weight="700" font-size="56" fill="#FFF3DC">${zh}</text>` +
+    `<text x="${sw + 22}" y="46" font-family="'Cormorant Garamond', serif" font-weight="700" font-size="54" fill="#FFF3DC" stroke="#2B1A0E" stroke-width="6" paint-order="stroke">${c.name}</text>` +
+    `<text x="${sw + 24}" y="88" font-family="'Cormorant Garamond', serif" font-style="italic" font-weight="600" font-size="36" fill="#F7E7B0" stroke="#2B1A0E" stroke-width="5" paint-order="stroke">${c.role}</text></g>`;
+}
+export function actCard(act, title) {
+  return `<g transform="translate(80,820)"><rect width="${Math.max(420, title.length * 30 + 60)}" height="130" rx="6" fill="#2B1A0E" fill-opacity=".92" stroke="${GOLD}" stroke-width="3"/>` +
+    `<text x="30" y="46" font-family="'Cormorant Garamond', serif" font-style="italic" font-weight="600" font-size="34" fill="${GOLD}">${act}</text>` +
+    `<text x="30" y="104" font-family="'Cormorant Garamond', serif" font-weight="700" font-size="58" fill="#F7E7B0">${title}</text></g>`;
+}
+export function petals(T, n = 40, seed = 1) {
+  let p = '';
+  for (let i = 0; i < n; i++) {
+    const x = ((i * 397 * seed + T * 60) % 2100) - 90, y = ((i * 211 + T * (70 + (i % 4) * 20)) % 1100) - 40;
+    p += `<ellipse cx="${x + Math.sin(T * 2 + i) * 20}" cy="${y}" rx="9" ry="5" fill="#E8B4B0" opacity=".85" transform="rotate(${(i * 47 + T * 90) % 360},${x},${y})"/>`;
+  }
+  return p;
+}
+
+export function svg(body, mood = 'amber', cam = null, over = '') {
+  if (cam) { const { z = 1, cx = 960, cy = 540, dx = 0, dy = 0 } = cam; body = `<g transform="translate(${cx + dx},${cy + dy}) scale(${z}) translate(${-cx},${-cy})">${body}</g>`; }
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1920 1080" width="1920" height="1080">${defs(MOODS[mood])}${body}${screenFX(mood)}${over}</svg>`;
+}

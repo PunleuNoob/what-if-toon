@@ -90,3 +90,19 @@ normalizes the mix to −14 LUFS, and muxes it onto the rendered picture without
 pip install numpy scipy
 python3 pebble/film/sound001.py narration.mp3 picture.mp4 final.mp4 [--stems stems/]
 ```
+
+## Lantern puppets (`lantern/`)
+
+Code-drawn shadow puppets for the three-kingdoms-shadow skill. `lantern.mjs` holds the puppet
+rig (carved see-through panels, pinned joints, rods, opera face paint, swappable headgear and
+weapons), the cast from the puppet bible, crowd extras, the lit stage with six light moods, and
+captions, name cards and act cards. `scenes.mjs` has the style tests.
+
+```bash
+node lantern/render.mjs lantern/samples          # cast sheet + 4 style-test frames
+node lantern/animate.mjs lantern/samples/oath-motion-test.mp4
+```
+
+Samples: [cast sheet](lantern/samples/cast-sheet.png), [oath medium](lantern/samples/test-oath-medium.png),
+[Guan Yu close-up](lantern/samples/test-guanyu-closeup.png), [court wide](lantern/samples/test-court-wide.png),
+[fire rebellion](lantern/samples/test-fire-rebellion.png), [oath motion test](lantern/samples/oath-motion-test.mp4).
