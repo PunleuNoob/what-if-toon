@@ -8,7 +8,7 @@ export const SEAL = '#B3261E';
 export const GOLD = '#C9A24A';
 let uid = 0;
 const id = (p) => `${p}${++uid}`;
-const rad = (d) => (d * Math.PI) / 180;
+export const rad = (d) => (d * Math.PI) / 180;
 
 // ---------------- light moods (stage-library.md) ----------------
 export const MOODS = {
@@ -55,7 +55,7 @@ ${pats}</defs>`;
 // One carved leather panel: translucent dyed leather with a lamp glow, motif cut as real holes,
 // a dark outline and a row of punched dots along the edge.
 // o.holes: motif cut through the panel; o.paint: motif painted in lamp color (for small parts).
-function panel(d, fill, pat, { op = 0.94, line = 4, holes = true, rim = true } = {}) {
+export function panel(d, fill, pat, { op = 0.94, line = 4, holes = true, rim = true } = {}) {
   const mk = id('m');
   let s = `<mask id="${mk}" maskUnits="userSpaceOnUse" x="-3000" y="-3000" width="6000" height="6000"><path d="${d}" fill="#fff"/>` +
     (pat && holes ? `<path d="${d}" fill="url(#m-${pat})"/>` : '') + `<path d="${d}" fill="none" stroke="#fff" stroke-width="${line + 9}"/></mask>`;
@@ -65,9 +65,9 @@ function panel(d, fill, pat, { op = 0.94, line = 4, holes = true, rim = true } =
   if (rim) s += `<path d="${d}" fill="none" stroke="#F7E7B0" stroke-width="2.6" stroke-dasharray="0 9" stroke-linecap="round" opacity=".85"/>`;
   return s;
 }
-const rivet = (x, y, r = 6) => `<circle cx="${x}" cy="${y}" r="${r + 2}" fill="${INK}"/><circle cx="${x}" cy="${y}" r="${r}" fill="${GOLD}"/><circle cx="${x}" cy="${y}" r="${r * 0.35}" fill="${INK}"/>`;
+export const rivet = (x, y, r = 6) => `<circle cx="${x}" cy="${y}" r="${r + 2}" fill="${INK}"/><circle cx="${x}" cy="${y}" r="${r}" fill="${GOLD}"/><circle cx="${x}" cy="${y}" r="${r * 0.35}" fill="${INK}"/>`;
 // Carved decorative pieces
-const band = (x1, y1, x2, y2, h, fill, pat = 'fret') => panel(`M ${x1},${y1} L ${x2},${y2} L ${x2},${y2 + h} L ${x1},${y1 + h} Z`, fill, pat, { line: 2.5 });
+export const band = (x1, y1, x2, y2, h, fill, pat = 'fret') => panel(`M ${x1},${y1} L ${x2},${y2} L ${x2},${y2 + h} L ${x1},${y1 + h} Z`, fill, pat, { line: 2.5 });
 function medallion(x, y, r, fill, pat = 'ruyi') {
   return panel(`M ${x - r},${y} A ${r},${r} 0 1 1 ${x + r},${y} A ${r},${r} 0 1 1 ${x - r},${y} Z`, fill, pat, { line: 3 }) +
     `<circle cx="${x}" cy="${y}" r="${r * 0.38}" fill="none" stroke="${INK}" stroke-width="3"/>`;
@@ -178,9 +178,9 @@ export const GAITS = {
   stomp: { stride: 150, duty: 0.58, lift: 44, arm: 34, lean: 7 },   // Zhang Fei
   shuffle: { stride: 90, duty: 0.7, lift: 12, arm: 8, lean: 10 },   // eunuchs, the old, the weary
 };
-const smooth = (u) => u * u * (3 - 2 * u);
+export const smooth = (u) => u * u * (3 - 2 * u);
 // Foot target for one foot, in puppet-local coords (x forward, ankle height 0 = on the stage).
-function footAt(dist, off, g) {
+export function footAt(dist, off, g) {
   const S = g.stride, cyc = 2 * S;
   const v = dist / cyc + off, n = Math.floor(v), q = v - n;   // one rounding for both
   const start = (n - off) * cyc;                      // body distance when this stance began
@@ -292,7 +292,7 @@ function weapon(kind, [x, y], ang) {
   return `<g transform="translate(${x},${y}) rotate(${ang}) scale(.85)">${W[kind]}</g>`;
 }
 
-const ROD = (x1, y1, x2, y2) => `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="${INK}" stroke-width="3.2" opacity=".75"/><line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="#8A6A40" stroke-width="1.2" opacity=".6"/>`;
+export const ROD = (x1, y1, x2, y2) => `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="${INK}" stroke-width="3.2" opacity=".75"/><line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="#8A6A40" stroke-width="1.2" opacity=".6"/>`;
 
 // The puppet. o: { x, y (feet), s, pose (name or object), flip, rods (default true), shadow, hold, holdAng, dim }
 export function puppet(c, o = {}) {
@@ -344,6 +344,11 @@ export function puppet(c, o = {}) {
     r += ROD(farArm.hand[0], farArm.hand[1], farArm.hand[0] - 30, 900);
   }
   const body = `<g transform="translate(0,${bob}) rotate(${P.lean || 0},0,-250)">${g}</g>`;
+  if (o.out) {
+    const L = rad(P.lean || 0), co = Math.cos(L), si = Math.sin(L), fx = (flip ? -1 : 1) * s * H, fy = s * H;
+    const W = ([px, py]) => { const dx = px, dy = py + 250; return [x + fx * (dx * co - dy * si), y + fy * (dx * si + dy * co - 250 + bob)]; };
+    Object.assign(o.out, { nearHand: W(nearArm.hand), farHand: W(farArm.hand), neck: W(neck), hip: W(hip) });
+  }
   const sh = shadow ? `<g transform="translate(9,6)" opacity=".2" filter="url(#blur6)"><g style="filter:brightness(0)">${body}</g></g>` : '';
   const dimmer = dim ? `<g opacity="${dim}">${body}</g>` : '';
   const sx = (flip ? -1 : 1) * s * H;
@@ -440,6 +445,9 @@ export function campfire(x, y, T = 0, s = 1) {
 // ivory text on ~90% wood, ≥44 px, ≤2 lines of ≤52 chars, seal in its own column, ≥60 px from the
 // bottom edge. `op` (0–1) drives the 120–200 ms fade; `bottom` lifts it clear of feet or a hitch.
 export const CAPTION_IVORY = '#F3E4C5';
+// Default: no narration captions on the scene. Turn on per render with TEXT.captions = true
+// (render.mjs / animate.mjs: --captions) or per call with { force: true }.
+export const TEXT = { captions: false };
 export function wrapCaption(text, max = 52) {
   if (text.length <= max) return [text];
   const words = text.split(' ');
@@ -453,7 +461,8 @@ export function wrapCaption(text, max = 52) {
   if (!best) throw new Error(`caption too long for 2 lines of ${max}: "${text}"`);
   return best.l;
 }
-export function caption(text, mood = 'amber', { op = 1, bottom = 60, size = 46, W = 1920, H = 1080 } = {}) {
+export function caption(text, mood = 'amber', { op = 1, bottom = 60, size = 46, W = 1920, H = 1080, force = false } = {}) {
+  if (!TEXT.captions && !force) return '';
   const lines = wrapCaption(text), lh = Math.round(size * 1.22), pad = 20, seal = 44, gap = 22;
   const tw = Math.max(...lines.map((l) => l.length)) * size * 0.43;
   const w = Math.min(W - 120, pad + seal + gap + tw + pad + 10), h = pad * 2 + lh * lines.length - (lh - size) + 6;

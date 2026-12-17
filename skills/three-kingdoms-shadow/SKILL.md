@@ -37,7 +37,8 @@ Repeat the locked descriptions verbatim in every image/video prompt so puppets s
    attachments, path, ground contacts, speed; see `references/motion-physics.md`), then animate.
    Puppets move like puppets (see *Motion rules*). Code-drawn (SVG + Playwright,
    as in `pebble/`) or image-to-video tools both work; keep the same reference sheet every time.
-   The code puppets live in `lantern/` of the what-if-toon repo (`lantern.mjs`: rig, cast, stage, cards).
+   The code puppets live in `lantern/` of the what-if-toon repo (`lantern.mjs`: rig, cast, stage, cards,
+   walk cycle; `mount.mjs`: horses, riders and carriages).
 6. **Narration**: one continuous storyteller track (see *Sound*). Named characters may get short
    voiced lines, always introduced by the narrator.
 7. **Assemble**: cut to the narration; captions, act cards, map cards, SFX, music. 16:9 1080p,
@@ -116,7 +117,10 @@ Full values in `references/stage-library.md`.
 
 ## On-screen text
 
-- **Captions** (default preset *Imperial Chronicle*): bottom center in a dark wood frame `#2B1A0E`
+- **Captions are OFF by default.** Do not put narration captions on scenes unless the user asks
+  for them for that video (the engine's `TEXT.captions` is false; `--captions` turns them on).
+  Name cards, act cards, number cards and map labels are not captions and stay on.
+- **When captions are on** (default preset *Imperial Chronicle*): bottom center in a dark wood frame `#2B1A0E`
   at ~90% opacity with a thin gold border `#C9A24A`, warm ivory text `#F3E4C5` in Cormorant Garamond
   SemiBold at **≥ 44 px on 1080p**, max 2 lines of ≤ 52 characters, the 说 seal on the left in its
   own reserved width. At least 60 px from the bottom edge; never over the hero's feet, wheels or
@@ -159,7 +163,7 @@ Warriors*, *Total War*), or film/TV costume designs.
 - [ ] Each scene has wide + medium + close-up; no wide shot held > 8 s
 - [ ] Puppets match `puppet-bible.md` (colors, face paint, headgear, weapon) in every shot
 - [ ] Light mood changes follow the story beats
-- [ ] Captions readable on a phone (≥ 44 px, ≤ 2 lines), ≥ 60 px from the edge, checked in all
+- [ ] No narration captions unless the user asked for them. If on: readable on a phone (≥ 44 px, ≤ 2 lines), ≥ 60 px from the edge, checked in all
       light moods and in the 9:16 crop; Chinese glyphs present in the font (no silent fallback)
 - [ ] Every moving object passes the motion gates in `motion-physics.md` (causality, connection,
       rolling, contact, continuity, puppet style) on start / ¼ / ½ / ¾ / end frames

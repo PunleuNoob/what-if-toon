@@ -110,13 +110,25 @@ out and stops on a stride boundary, so a walk always ends with both feet down. G
 `stride` (heroic), `stomp` (Zhang Fei), `shuffle` (eunuchs, the old). Pass the pose to
 `puppet(c, {x: x0 + scale * dist, pose})`.
 
+**Horses and carriages** (`mount.mjs`) follow the same rules. `horse(kind, {dist, gait, rider})`
+plants each hoof through its stance (4-beat `walk`, diagonal `trot`) with 2-bone IK legs. The
+shoulder and hip heights come from the legs' reach and set the body pitch. Riders are parented to
+the saddle, with reins from hand to bit. `carriage(kind, {dist, horseKind, driver})` drives only the
+horse. The carriage's axle and pitch are solved from the yoke and the rigid shafts, and the wheel
+turns by axle travel ÷ radius. Measured on 240 frames each: 0 px hoof skate, 0 px stance hooves off
+the ground, 0 px shaft-to-yoke gap, 0 px wheel slip, no over-reaching legs.
+
+**Captions are off by default.** Add `--captions` to `render.mjs` or `animate.mjs` to show them.
+
 ```bash
 node lantern/render.mjs lantern/samples          # cast sheet + 5 test frames
 node lantern/animate.mjs lantern/samples/oath-motion-test.mp4
 node lantern/animate.mjs lantern/samples/walk-motion-test.mp4 walk
+node lantern/animate.mjs lantern/samples/road-motion-test.mp4 road
 ```
 
 Samples: [cast sheet](lantern/samples/cast-sheet.png), [oath medium](lantern/samples/test-oath-medium.png),
 [Guan Yu close-up](lantern/samples/test-guanyu-closeup.png), [court wide](lantern/samples/test-court-wide.png),
 [fire rebellion](lantern/samples/test-fire-rebellion.png), [oath motion test](lantern/samples/oath-motion-test.mp4),
-[walk contacts](lantern/samples/test-walk-contacts.png) (cyan = planted feet), [walk motion test](lantern/samples/walk-motion-test.mp4).
+[walk contacts](lantern/samples/test-walk-contacts.png) (cyan = planted feet), [walk motion test](lantern/samples/walk-motion-test.mp4),
+[road with horses](lantern/samples/test-road-horses.png), [road motion test](lantern/samples/road-motion-test.mp4).

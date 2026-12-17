@@ -1,12 +1,15 @@
-// Render Lantern scenes to PNG. Usage: node lantern/render.mjs <outDir> [sceneName ...]
+// Render Lantern scenes to PNG. Usage: node lantern/render.mjs <outDir> [sceneName ...] [--captions]
 import { createRequire } from 'node:module';
 import { mkdirSync } from 'node:fs';
 import { join, dirname } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { SCENES } from './scenes.mjs';
+import { TEXT } from './lantern.mjs';
 const { chromium } = createRequire(import.meta.url)('playwright');
 const here = dirname(fileURLToPath(import.meta.url));
-const [out = 'out', ...only] = process.argv.slice(2);
+const args = process.argv.slice(2);
+if (args.includes('--captions')) TEXT.captions = true;   // captions are off by default
+const [out = 'out', ...only] = args.filter((a) => a !== '--captions');
 mkdirSync(out, { recursive: true });
 export async function openPage() {
   const b = await chromium.launch();

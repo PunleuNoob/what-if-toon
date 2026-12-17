@@ -77,7 +77,12 @@ prompts, and reuse the same reference sheet for every shot.
 - **Peasants**: undyed tan cut-out `#B59863` with simple carving, topknots; 6 variants, recolor only.
 - **Yellow Turbans**: same bodies + yellow headscarves `#D9A520`; used in crowds of 30–300.
 - **Han soldiers**: red-brown armor `#7A2E1E`, spears; **eunuchs**: purple and black court robes.
-- Horses: carved flat horses on two rods, chestnut `#8A5A3B` or dark `#2A2420`; riders are separate pieces.
+- Horses: carved flat horses on two rods, chestnut `#8A5A3B`, dark `#2A2420` or white `#E2D8C4`
+  (the oath's white horse); riders are separate pieces parented to the saddle. Withers at about a
+  standing puppet's shoulder height. Saddle cloth with a fret band, breast strap, bridle to the bit.
+- Carriages: two-wheeled Han carriage with a lattice-carved box, big spoked wheels (radius ≈ a
+  third of a puppet's height), umbrella canopy on a pole, two shafts curving up to a yoke on the
+  horse's withers; the driver sits in the box with the reins to the bit.
 
 ## Never
 

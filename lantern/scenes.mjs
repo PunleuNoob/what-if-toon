@@ -1,4 +1,5 @@
 // Style-test frames for the Lantern puppet cast. Each scene is a function of time t (seconds).
+import { horse, carriage, HORSE_GAITS } from './mount.mjs';
 import { walkPose, walkDistance, GAITS, blendPose, rodEase, CAST, EXTRAS, puppet, stage, svg, blossomTree, altar, throne, pillar, banner, campfire, caption, nameCard, actCard, petals, defs, MOODS, INK, GOLD } from './lantern.mjs';
 const { liuBei, guanYu, zhangFei, zhangJue, emperorLing, zhangRang, caoCao, luZhi } = CAST;
 
@@ -82,4 +83,30 @@ export function walk(t = WALK_DUR, { debug = false } = {}) {
 }
 const walkStill = () => walk(2.6, { debug: true });
 
-export const SCENES = { 'cast-sheet': castSheet, 'test-oath-medium': oath, 'test-guanyu-closeup': closeup, 'test-court-wide': court, 'test-fire-rebellion': fire, 'test-walk-contacts': walkStill };
+// Road test (horse rig). Motion contract (motion-physics.md):
+//  - horse 'chestnut' + rider Guan Yu: driver = the horse's own gait; rider parented to the saddle;
+//    reins: far hand → bit; glaive parented to the near hand.
+//  - horse 'dark' + official carriage + Lu Zhi: driver = the horse; carriage solved from the yoke
+//    (rigid shafts), wheel angle = axle travel / r; Lu Zhi parented to the seat, reins hands → bit.
+//  - both on groundY 900, travelling right, eased start and stop; hoof lift scales with speed so the
+//    horses settle instead of freezing mid-stride. Camera static (no parallax).
+export const ROAD_DUR = 8;
+const ease = (t, dur, dist) => walkDistance(t, { dur, dist, ease: 1.2, gait: { stride: 1 } });
+function rig(t, t0, dur, dist) {
+  const d = ease(t - t0, dur, dist);
+  const v = (ease(t - t0 + 0.02, dur, dist) - ease(t - t0 - 0.02, dur, dist)) / 0.04;
+  const vmax = dist / (dur - 1.2);
+  return { d, k: Math.min(1, v / vmax) };
+}
+export function road(t = ROAD_DUR) {
+  const G = 900, s = 0.5;
+  let b = stage('amber', { lampX: 1100, lampY: 300 }) + blossomTree(1800, 900, 0.8, true);
+  const r = rig(t, 0, 6.8, 3500);           // rider leads (rig-local units: stage px / s)
+  const a = rig(t, 0.7, 7.0, 2500);         // carriage follows
+  b += carriage('official', { x: -380, y: G, s, dist: a.d, gait: { ...HORSE_GAITS.walk, lift: HORSE_GAITS.walk.lift * a.k }, horseKind: 'dark', driver: CAST.luZhi });
+  b += horse('chestnut', { x: -300, y: G, s, dist: r.d, gait: { ...HORSE_GAITS.walk, lift: HORSE_GAITS.walk.lift * r.k }, rider: CAST.guanYu });
+  return svg(b, 'amber', { z: 1, cx: 960, cy: 540 });
+}
+const roadStill = () => road(ROAD_DUR);
+
+export const SCENES = { 'cast-sheet': castSheet, 'test-oath-medium': oath, 'test-guanyu-closeup': closeup, 'test-court-wide': court, 'test-fire-rebellion': fire, 'test-walk-contacts': walkStill, 'test-road-horses': roadStill };

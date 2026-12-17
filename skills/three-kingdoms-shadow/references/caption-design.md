@@ -1,6 +1,10 @@
 # Caption design bible — "Lantern" style (V2)
 
-## Default: Imperial Chronicle
+**Captions are off by default.** Render scenes without narration captions unless the user asks for
+them for a given video. Everything below applies only when captions are turned on. Name cards, act
+cards and map labels are separate graphics and are not affected.
+
+## Default preset (when captions are on): Imperial Chronicle
 Match the original Lantern stage palette rather than imposing modern social-video captions.
 - Text: **Cormorant Garamond SemiBold** for English; **Noto Serif SC** for simplified Chinese. Fall back to EB Garamond / a locally installed CJK serif if fonts are unavailable; bundle licensed font assets if the renderer cannot load them reliably.
 - Text color: warm ivory `#F3E4C5`; frame: wood `#2B1A0E`; border: antique gold `#C9A24A` (1–2 px at 1080p); seal accent `#B3261E`.

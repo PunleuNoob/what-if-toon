@@ -1,11 +1,13 @@
-// Render a Lantern motion test to MP4: node lantern/animate.mjs out.mp4 [oath|walk]
+// Render a Lantern motion test to MP4: node lantern/animate.mjs out.mp4 [oath|walk|road] [--captions]
 import { createRequire } from 'node:module';
 import { spawn } from 'node:child_process';
 import { join, dirname } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
-import { oath, OATH_DUR, walk, WALK_DUR } from './scenes.mjs';
-const CLIPS = { oath: [oath, OATH_DUR], walk: [walk, WALK_DUR] };
-const [scene, DUR] = CLIPS[process.argv[3] || 'oath'];
+import { oath, OATH_DUR, walk, WALK_DUR, road, ROAD_DUR } from './scenes.mjs';
+import { TEXT } from './lantern.mjs';
+if (process.argv.includes('--captions')) TEXT.captions = true;   // captions are off by default
+const CLIPS = { oath: [oath, OATH_DUR], walk: [walk, WALK_DUR], road: [road, ROAD_DUR] };
+const [scene, DUR] = CLIPS[process.argv.slice(3).find((a) => !a.startsWith('--')) || 'oath'];
 const { chromium } = createRequire(import.meta.url)('playwright');
 const here = dirname(fileURLToPath(import.meta.url));
 const out = process.argv[2] || 'oath-motion-test.mp4';
