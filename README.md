@@ -30,65 +30,6 @@ Or copy `skills/three-kingdoms-shadow` into `~/.claude/skills/`.
 
 Then ask for an episode, for example: "Make a Three Kingdoms episode on the Peach Garden Oath."
 
-## Code-drawn keyframes (`pebble/`, legacy)
-
-The What-If skill has been removed; the Pebble code and its test below are kept for reference.
-
-The Pebble cast is drawn in code (`pebble/pebble.mjs`), so every character looks identical in
-every shot; expressions and poses are parameters. `pebble/shots.mjs` composes scenes.
-
-Render PNGs (needs Node and Playwright with Chromium):
-
-```bash
-node pebble/render.mjs out
-```
-
-Pass shot names after the folder to render only those, e.g. `node pebble/render.mjs out shot-17-bathroom-door`.
-
-## Code-drawn clips
-
-Each shot in `pebble/shots.mjs` is a function of time, and `TIMING` gives its start and length
-in the narration. Render MP4 clips (1920×1080, 30 fps) with the matching narration under each,
-plus a preview reel:
-
-```bash
-node pebble/animate.mjs clips --audio path/to/narration.mp3
-```
-
-Leave out `--audio` for silent clips; add shot names to render only those.
-
-## Code-drawn full film
-
-`pebble/film/` builds a whole video from code. `kit.mjs` holds reusable sets (bedroom, hallway,
-bathroom, city, lake, river, explainer grid…) and graphics (stat cards, pop-in titles, map pins,
-the wristband timer). `film001.mjs` is the 84-shot film for test 001; each shot is placed at its
-transcript time and moved onto the real audio clock with `alignment.json`.
-
-```bash
-# re-time the transcript against the audio (silence detection)
-python3 pebble/align.py narration.mp3 tests/001-tomorrow-morning/transcript.txt tests/001-tomorrow-morning/alignment.json
-# one still per shot, for checking
-node pebble/film/render-film.mjs --stills stills
-# the full MP4 with narration (4 parallel workers)
-node pebble/film/render-film.mjs tests/001-tomorrow-morning/film/tomorrow-morning-full.mp4 --audio narration.mp3 --workers 4
-```
-
-Run with `NODE_PATH=$(npm root -g)` if Playwright is installed globally.
-
-### Music and sound effects
-
-`pebble/film/audio_kit.py` synthesizes everything in code (numpy/scipy, no sample library):
-pads, plucks, bass, bells and drums for the score; about 40 effects (whooshes, pops, door
-slams, splashes, bubbles, heartbeats, ticks, sirens, record scratch, sparkles…); and ambience
-beds (stream, underwater, shower, wind, city, waterfall). `sound001.py` holds film 001's cue
-sheet and a nine-section score that follows the story. It ducks the music under the voice,
-normalizes the mix to −14 LUFS, and muxes it onto the rendered picture without re-encoding it:
-
-```bash
-pip install numpy scipy
-python3 pebble/film/sound001.py narration.mp3 picture.mp4 final.mp4 [--stems stems/]
-```
-
 ## Lantern puppets (`lantern/`)
 
 Code-drawn shadow puppets for the three-kingdoms-shadow skill. `lantern.mjs` holds the puppet

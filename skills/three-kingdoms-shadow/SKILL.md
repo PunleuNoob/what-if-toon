@@ -39,14 +39,16 @@ Repeat the locked descriptions verbatim in every image/video prompt so puppets s
    `references/scene-intelligence.md`). It yields the **motion contract** for every moving object
    (driver, attachments, path, ground contacts, speed; see `references/motion-physics.md`). Then animate.
    Puppets move like puppets (see *Motion rules*). Code-drawn (SVG + Playwright,
-   as in `pebble/`) or image-to-video tools both work; keep the same reference sheet every time.
+   in `lantern/`) or image-to-video tools both work; keep the same reference sheet every time.
    The code puppets live in `lantern/` of the what-if-toon repo:
    - `lantern.mjs`: rig, cast, stage, cards, walk cycle.
    - `mount.mjs`: horse, mule and ox; riders; seven cart types with harness, teams and reins.
    - `trees.mjs`: peach in four forms and four bloom stages, willow, pine, bamboo.
    - `world.mjs`: depth layers and parallax, the shot camera, wind, petals, lamp flicker and soft shadows.
-   - `intel.mjs`: Scene Intelligence (plan → build → validate).
-   - `gates.mjs`: motion gates for every rig.
+   - `intel.mjs`: Scene Intelligence (plan → graph → build → gates → quality gate → render).
+   - `graph.mjs`, `occlusion.mjs`, `quality.mjs`: relationship graph, occlusion priority, visual quality gate.
+   - `transitions.mjs`: screen slide, ink bloom, lantern fade.
+   - `gates.mjs`: motion and gait gates for every rig.
    - `clip.mjs`: MP4 and still rendering.
 6. **Narration**: one continuous storyteller track (see *Sound*). Named characters may get short
    voiced lines, always introduced by the narrator.
