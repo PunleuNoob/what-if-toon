@@ -7,7 +7,7 @@ export const INK = '#1E1208';
 export const SEAL = '#B3261E';
 export const GOLD = '#C9A24A';
 let uid = 0;
-const id = (p) => `${p}${++uid}`;
+export const id = (p) => `${p}${++uid}`;
 export const rad = (d) => (d * Math.PI) / 180;
 
 // ---------------- light moods (stage-library.md) ----------------
@@ -405,61 +405,6 @@ export function screenFX(mood = 'amber') {
 }
 
 // ---------------- props & graphics ----------------
-// Carved peach tree (桃园). Built like a puppet set piece: a carved trunk that forks into limbs,
-// two scalloped canopy panels with cut-out holes, and a dense cover of five-petal blossoms clustered
-// on the branch tips, with dark limbs showing through, as in a real tree in full bloom.
-const rng = (seed) => () => { seed |= 0; seed = (seed + 0x6D2B79F5) | 0; let t = Math.imul(seed ^ (seed >>> 15), 1 | seed); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
-const PINKS = ['#F7D9DC', '#F0BDC6', '#E8A3B3', '#F4CCD2'];
-export function blossom(x, y, r = 12, k = 0, rot = 0) {
-  const fill = PINKS[k % PINKS.length];
-  let p = `<g transform="translate(${x.toFixed(1)},${y.toFixed(1)}) rotate(${rot.toFixed(0)})">`;
-  for (let i = 0; i < 5; i++) p += `<ellipse cx="0" cy="${(-r * 0.56).toFixed(1)}" rx="${(r * 0.42).toFixed(1)}" ry="${(r * 0.5).toFixed(1)}" transform="rotate(${i * 72})" fill="${fill}" stroke="${INK}" stroke-width="1.1"/>`;
-  p += `<circle r="${(r * 0.3).toFixed(1)}" fill="#B5485E"/>`;
-  if (r > 9) for (let i = 0; i < 5; i++) { const a = rad(i * 72 + 36); p += `<circle cx="${(Math.sin(a) * r * 0.42).toFixed(1)}" cy="${(-Math.cos(a) * r * 0.42).toFixed(1)}" r="${(r * 0.09).toFixed(1)}" fill="${GOLD}"/>`; }
-  return p + `</g>`;
-}
-// A mass of overlapping round clusters cut as ONE carved piece: ink only on the outer silhouette,
-// cut-out holes inside that show the lamp (not ink) through them.
-function clusterMass(cs, fill, pat, line = 6) {
-  const circ = (dr, f) => cs.map(([x, y, r]) => `<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${(r + dr).toFixed(1)}" fill="${f}"/>`).join('');
-  const mo = id('m'), mf = id('m');
-  return `<mask id="${mo}" maskUnits="userSpaceOnUse" x="-3000" y="-3000" width="6000" height="6000">${circ(line, '#fff')}${circ(0, '#000')}</mask>` +
-    `<mask id="${mf}" maskUnits="userSpaceOnUse" x="-3000" y="-3000" width="6000" height="6000">${circ(0, '#fff')}${pat ? circ(-10, `url(#m-${pat})`) : ''}</mask>` +
-    `<g mask="url(#${mf})">${circ(0, fill)}${circ(0, 'url(#dye)')}</g>` +
-    `<g mask="url(#${mo})"><rect x="-3000" y="-3000" width="6000" height="6000" fill="${INK}"/></g>`;
-}
-export function blossomTree(x, y, s = 1, flip = false, seed = 7) {
-  const R = rng(seed), limbs = [], tips = [], joints = [];
-  const grow = (x0, y0, ang, len, w, depth) => {
-    const a = rad(ang), bend = (R() - 0.5) * 28;
-    const x1 = x0 + Math.sin(a) * len, y1 = y0 - Math.cos(a) * len;
-    const mx = (x0 + x1) / 2 + Math.cos(a) * bend, my = (y0 + y1) / 2 + Math.sin(a) * bend;
-    const w1 = w * 0.64, nx = Math.cos(a), ny = Math.sin(a);
-    limbs.push({ d: `M ${x0 - nx * w / 2},${y0 - ny * w / 2} Q ${mx - nx * (w + w1) / 4},${my - ny * (w + w1) / 4} ${x1 - nx * w1 / 2},${y1 - ny * w1 / 2} L ${x1 + nx * w1 / 2},${y1 + ny * w1 / 2} Q ${mx + nx * (w + w1) / 4},${my + ny * (w + w1) / 4} ${x0 + nx * w / 2},${y0 + ny * w / 2} Z`, depth });
-    if (depth === 0) { tips.push([x1, y1]); return; }
-    if (depth <= 2) joints.push([x1, y1]);
-    const n = depth === 3 ? 3 : 2;
-    for (let k = 0; k < n; k++) grow(x1, y1, ang * 0.85 + (k - (n - 1) / 2) * (26 + R() * 12) + (R() - 0.5) * 8, len * (0.68 + R() * 0.1), w1, depth - 1);
-  };
-  const trunk = 'M -44,0 C -28,-8 -24,-40 -26,-80 C -28,-140 -20,-185 -28,-222 L 28,-222 C 20,-180 24,-135 24,-80 C 24,-40 32,-8 50,0 Z';
-  grow(-12, -212, -42, 150, 34, 3); grow(2, -220, -4, 168, 36, 3); grow(14, -212, 38, 146, 32, 3);
-  // canopy clusters: big ones on every tip, smaller ones on the upper forks to close the gaps
-  const back = [], front = [];
-  for (const [px, py] of tips) { back.push([px + (R() - 0.5) * 20, py + (R() - 0.5) * 20, 62 + R() * 22]); front.push([px + (R() - 0.5) * 30, py - 16 - R() * 14, 40 + R() * 18]); }
-  for (const [px, py] of joints) back.push([px, py - 10, 52 + R() * 16]);
-  let t = clusterMass(back, '#DE97A8', 'dots');
-  t += panel(trunk, '#5E3E26', null, { line: 4 });
-  t += [[-8, -30, -12, -200], [10, -20, 6, -150], [-16, -90, -20, -170]].map(([a, b, c, d]) => `<path d="M ${a},${b} C ${a - 4},${(b + d) / 2} ${c + 4},${(b + d) / 2} ${c},${d}" fill="none" stroke="${INK}" stroke-width="2.5" opacity=".55"/>`).join(''); // carved bark grain
-  for (const l of limbs.sort((a, b) => b.depth - a.depth)) t += `<path d="${l.d}" fill="#5E3E26" stroke="${INK}" stroke-width="3" stroke-linejoin="round"/>`;
-  t += clusterMass(front, '#F1C3CC', 'clouds', 5);
-  // blossoms spread over the clusters, denser on the lit upper side; drawn back to front
-  const bl = [];
-  for (const [cx, cy, r] of [...back, ...front]) for (let i = 0; i < 4; i++) { const a = -Math.PI / 2 + (R() - 0.5) * Math.PI * 1.7, d = r * (0.35 + R() * 0.6); bl.push([cx + Math.cos(a) * d, cy + Math.sin(a) * d]); }
-  bl.sort((a, b) => a[1] - b[1]);
-  for (const [bx, by] of bl) t += blossom(bx, by, 11 + R() * 7, Math.floor(R() * 4), R() * 72);
-  for (let i = 0; i < 10; i++) t += `<ellipse cx="${((R() - 0.5) * 420).toFixed(0)}" cy="${(-3 - R() * 3).toFixed(0)}" rx="7" ry="3.5" fill="${PINKS[i % 4]}" stroke="${INK}" stroke-width="1" transform="rotate(${(R() * 60 - 30).toFixed(0)})"/>`;
-  return `<g transform="translate(${x},${y}) scale(${flip ? -s : s},${s})">${t}</g>`;
-}
 export function altar(x, y, s = 1) {
   return `<g transform="translate(${x},${y}) scale(${s})">` + panel('M -160,-130 L 160,-130 L 150,-110 L -150,-110 Z', '#5A3A20', 'fret') + panel('M -140,-110 L -126,-110 L -126,0 L -140,0 Z M 126,-110 L 140,-110 L 140,0 L 126,0 Z', '#5A3A20', null) +
     panel('M -40,-130 L 40,-130 L 30,-190 L -30,-190 Z', '#8A6A3A', 'dragon') + [-14, 0, 14].map((dx) => `<line x1="${dx}" y1="-190" x2="${dx}" y2="-260" stroke="${INK}" stroke-width="3"/><circle cx="${dx}" cy="-262" r="3" fill="#FF9A3D"/>`).join('') +

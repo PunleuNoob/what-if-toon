@@ -49,8 +49,25 @@
 | **Yellow Turban camp** | Tents, yellow banners with talismans, campfires | Fire or Night |
 | **Battlefield** | Bare ridge, broken spears, banners of both sides | Fire; crowds of puppets |
 | **City gate / walls** | Crenellated wall, gate tower, banners | Amber or Fire |
-| **Road / journey** | Long ridge, single tree, sliding backdrop for travel | Amber, truck camera |
+| **Road / journey** | Long ridge, a single willow, sliding backdrop for travel | Amber, truck camera |
 | **Map card** | Parchment, ink coastline, Yellow and Yangtze rivers, province names | Overlay style, not lit stage |
+
+## Trees (carved set pieces, `lantern/trees.mjs`)
+
+Trees are flat carved pieces like the puppets: one ink silhouette, cut-out holes that let the lamp
+through, no rods. Each call takes a seed, so a row of trees never repeats exactly. Pick the
+species and stage for the story beat; don't decorate at random.
+
+| Tree | Variants | Use |
+|---|---|---|
+| **Peach 桃** `blossomTree` | form `round` (the oath trees) · `tall` (narrow, upright) · `wide` (old, gnarled, spreading) · `young` (sapling) | The peach garden, homes, spring |
+| | bloom `bud` (buds, a few first flowers) · `full` (dense canopy) · `fall` (thinning canopy, petals in the air and on the ground) · `bare` (twigs only) | bud = hope, beginnings; full = the oath, triumph; fall = partings, deaths, the end of an era; bare = winter, omens, a dead dynasty |
+| **Willow 柳** `willowTree` | sways with `t` and `wind` | Rivers, roads, journeys, farewells (the willow is the parting tree) |
+| **Pine 松** `pineTree` | tiered needle pads | Mountains, hermits and strategists, endurance, loyalty under pressure |
+| **Bamboo 竹** `bamboo` | `stalks` count, sways with `t` | Camps, scholars' studies, groves, ambush cover |
+
+Scale trees to the shot like any set piece: their trunks stand on the stage strip, and in a
+medium shot their canopies may run off the top of the frame.
 
 ## Battle staging
 

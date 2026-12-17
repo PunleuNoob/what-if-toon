@@ -2,8 +2,9 @@
 // (rods, rivets, pivots, QA overlays). NOT episode frames: every sheet carries a "Design preview"
 // plaque so it can never be cut into a video by mistake. Rendered in Traditional Theater mode
 // so the rods show. Usage: node lantern/render.mjs --previews <outDir> [names]
-import { CAST, puppet, stage, svg, blossomTree, INK, GOLD } from './lantern.mjs';
+import { CAST, puppet, stage, svg, INK, GOLD } from './lantern.mjs';
 import { horse, carriage } from './mount.mjs';
+import { blossomTree, willowTree, pineTree, bamboo, TREE_FORMS, BLOOM } from './trees.mjs';
 import { walk } from './scenes.mjs';
 const { liuBei, guanYu, zhangFei, zhangJue, emperorLing, zhangRang, caoCao, luZhi } = CAST;
 const label = (x, y, text, size = 34) => `<text x="${x}" y="${y}" text-anchor="middle" font-family="'Cormorant Garamond', serif" font-weight="700" font-size="${size}" fill="#2B1A0E">${text}</text>`;
@@ -34,6 +35,21 @@ export function mountsSheet() {
   b += shelf(980) + label(960, 1014, 'Official carriage · yoke on the withers, rigid shafts, wheel rolls by distance ÷ radius', 30);
   return svg(b, 'amber', null, plaque('Horses, carriage and set pieces'));
 }
+export function treesPeach() {
+  let b = stage('oath', { strip: 2000, hills: false, lampY: 400 });
+  const forms = Object.keys(TREE_FORMS), blooms = Object.keys(BLOOM);
+  b += row(0, 510, forms.map((f, i) => blossomTree(260 + i * 470 + (i === 1 ? 80 : 0), 480, 0.4, i % 2 === 1, 7 + i, { form: f })).join(''));
+  b += shelf(480) + forms.map((f, i) => label(260 + i * 470 + (i === 1 ? 80 : 0), 514, `Form · ${f}`, 30)).join('');
+  b += row(520, 1000, blooms.map((bl, i) => blossomTree(260 + i * 470, 980, 0.42, false, 21, { bloom: bl })).join(''));
+  b += shelf(980) + blooms.map((bl, i) => label(260 + i * 470, 1014, `Bloom · ${bl}`, 30)).join('');
+  return svg(b, 'oath', null, plaque('Peach trees · forms and bloom stages'));
+}
+export function treesSpecies() {
+  let b = stage('amber', { strip: 2000, hills: false, lampY: 400 });
+  b += row(0, 1000, willowTree(330, 980, 0.95, false, 3, { t: 0.6 }) + pineTree(990, 980, 0.95, false, 5) + bamboo(1420, 980, 0.92, false, 2) + blossomTree(1760, 980, 0.55, true, 13, { form: 'wide', bloom: 'bare' }));
+  b += shelf(980) + label(330, 1014, 'Willow 柳 · rivers, roads, partings', 28) + label(990, 1014, 'Pine 松 · mountains, endurance', 28) + label(1420, 1014, 'Bamboo 竹 · camps, studies', 28) + label(1760, 1014, 'Bare peach · winter, omens', 28);
+  return svg(b, 'amber', null, plaque('Trees for the other sets'));
+}
 export const walkContacts = () => svg(walk(2.6, { debug: true, raw: true }), 'amber', null, plaque('Walk QA · cyan = planted feet'));
 
-export const PREVIEWS = { 'cast-sheet': castSheet, 'mounts-sheet': mountsSheet, 'qa-walk-contacts': walkContacts };
+export const PREVIEWS = { 'cast-sheet': castSheet, 'mounts-sheet': mountsSheet, 'trees-peach': treesPeach, 'trees-species': treesSpecies, 'qa-walk-contacts': walkContacts };

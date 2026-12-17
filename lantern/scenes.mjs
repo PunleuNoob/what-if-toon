@@ -1,6 +1,7 @@
+import { blossomTree, willowTree } from './trees.mjs';
 // Style-test frames for the Lantern puppet cast. Each scene is a function of time t (seconds).
 import { horse, carriage, HORSE_GAITS } from './mount.mjs';
-import { walkPose, walkDistance, GAITS, blendPose, rodEase, CAST, EXTRAS, puppet, stage, svg, blossomTree, altar, throne, pillar, banner, campfire, caption, nameCard, actCard, petals, defs, MOODS, INK, GOLD } from './lantern.mjs';
+import { walkPose, walkDistance, GAITS, blendPose, rodEase, CAST, EXTRAS, puppet, stage, svg, altar, throne, pillar, banner, campfire, caption, nameCard, actCard, petals, defs, MOODS, INK, GOLD } from './lantern.mjs';
 const { liuBei, guanYu, zhangFei, zhangJue, emperorLing, zhangRang, caoCao, luZhi } = CAST;
 
 export const OATH_DUR = 4.5;
@@ -85,7 +86,7 @@ function rig(t, t0, dur, dist) {
 }
 export function road(t = ROAD_DUR) {
   const G = 900, s = 0.5;
-  let b = stage('amber', { lampX: 1100, lampY: 300 }) + blossomTree(1760, 900, 0.8, true, 5);
+  let b = stage('amber', { lampX: 1100, lampY: 300 }) + willowTree(1700, 900, 0.85, true, 3, { t, wind: 0.4 });   // road set: a single willow, swaying
   const r = rig(t, 0, 6.8, 3500);           // rider leads (rig-local units: stage px / s)
   const a = rig(t, 0.7, 7.0, 2500);         // carriage follows
   b += carriage('official', { x: -380, y: G, s, dist: a.d, gait: { ...HORSE_GAITS.walk, lift: HORSE_GAITS.walk.lift * a.k }, horseKind: 'dark', driver: CAST.luZhi });

@@ -118,6 +118,10 @@ horse. The carriage's axle and pitch are solved from the yoke and the rigid shaf
 turns by axle travel ÷ radius. Measured on 240 frames each: 0 px hoof skate, 0 px stance hooves off
 the ground, 0 px shaft-to-yoke gap, 0 px wheel slip, no over-reaching legs.
 
+**Trees** (`trees.mjs`) are carved set pieces. The peach comes in four forms (`round`, `tall`,
+`wide`, `young`) and four bloom stages (`bud`, `full`, `fall`, `bare`). There are also a swaying
+willow, a pine with tiered needle pads, and a bamboo grove. Every tree is seeded, so no two repeat.
+
 **Captions are off by default.** Add `--captions` to `render.mjs` or `animate.mjs` to show them.
 
 **Stage modes.** Cinematic is the default: no control rods anywhere, while joints, rivets, reins and
@@ -137,6 +141,7 @@ node lantern/animate.mjs lantern/samples/road-motion-test.mp4 road
 ```
 
 Previews: [cast sheet](lantern/samples/previews/cast-sheet.png), [horses, carriage and tree](lantern/samples/previews/mounts-sheet.png),
+[peach trees](lantern/samples/previews/trees-peach.png), [willow, pine, bamboo](lantern/samples/previews/trees-species.png),
 [walk QA](lantern/samples/previews/qa-walk-contacts.png) (cyan = planted feet).
 
 Scenes: [oath medium](lantern/samples/test-oath-medium.png),

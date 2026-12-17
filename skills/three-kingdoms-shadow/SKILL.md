@@ -38,7 +38,8 @@ Repeat the locked descriptions verbatim in every image/video prompt so puppets s
    Puppets move like puppets (see *Motion rules*). Code-drawn (SVG + Playwright,
    as in `pebble/`) or image-to-video tools both work; keep the same reference sheet every time.
    The code puppets live in `lantern/` of the what-if-toon repo (`lantern.mjs`: rig, cast, stage, cards,
-   walk cycle; `mount.mjs`: horses, riders and carriages).
+   walk cycle; `mount.mjs`: horses, riders and carriages; `trees.mjs`: peach in four forms and four
+   bloom stages, willow, pine, bamboo).
 6. **Narration**: one continuous storyteller track (see *Sound*). Named characters may get short
    voiced lines, always introduced by the narrator.
 7. **Assemble**: cut to the narration; captions, act cards, map cards, SFX, music. 16:9 1080p,
