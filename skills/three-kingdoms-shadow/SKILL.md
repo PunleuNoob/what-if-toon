@@ -78,9 +78,33 @@ Shadow theater is staged side-on, so the camera does the work. Mix sizes in ever
 - Default hold 3–6 s; action and battle beats 1–2 s.
 - Camera moves are slow and smooth: push-in for tension, truck sideways for journeys, rack focus
   between puppet and its shadow. Never handheld shake except impacts (≤ 0.3 s).
-- **Rule of the rod**: control rods stay visible in wide and medium shots (it's the signature);
-  in close-ups they may leave frame.
 - **On a phone the hero must be readable**: no scene stays wide for more than ~8 s of narration.
+
+## Stage modes
+
+Every rig has control rods, but whether they show is a per-sequence choice. The artistic
+identity (carved flat puppets, pinned joints, rivets, the lit screen) is the same in both.
+
+| Mode | Rods | Use |
+|---|---|---|
+| **A · Cinematic** (default) | Hidden: no control rods or strings anywhere | All storytelling. Joints, rivets and articulated movement stay visible; mechanical connections (reins, shafts, held props) stay real; composition comes first |
+| **B · Traditional Theater** | Shown: neck and hand rods for puppets, two belly rods for horses, carriage rods | Special sequences: episode intros, a "puppeteer's stage" moment, behind-the-scenes, design previews |
+
+The engine starts in Cinematic (`STAGE.mode`); `--theater` on `render.mjs` / `animate.mjs` switches
+a sequence to Theater. Don't mix modes inside one scene.
+
+## Design previews vs. story scenes
+
+Keep the two strictly apart.
+
+- **Design previews** (`lantern/previews.mjs`, `render.mjs --previews`): enlarged characters, horses,
+  carriages and set pieces with their construction details (rods, rivets, pivots, QA overlays such
+  as planted-foot marks). Each sheet carries a "Design preview · not for episodes" plaque.
+- **Story scenes** (`lantern/scenes.mjs`): only puppets and objects that take part in the shot,
+  at the scale the shot size calls for, standing on the scene's ground line. No reference puppets,
+  no enlarged models, no labels, no QA marks, no floating pieces.
+- Never cut a preview frame into an episode. If a shot needs a bigger puppet, change the camera
+  (push-in, close-up), not the puppet's scale against its scene partners.
 
 ## Motion rules (puppet physics)
 
@@ -165,6 +189,8 @@ Warriors*, *Total War*), or film/TV costume designs.
 - [ ] Light mood changes follow the story beats
 - [ ] No narration captions unless the user asked for them. If on: readable on a phone (≥ 44 px, ≤ 2 lines), ≥ 60 px from the edge, checked in all
       light moods and in the 9:16 crop; Chinese glyphs present in the font (no silent fallback)
+- [ ] Stage mode chosen per sequence: Cinematic (no rods) unless a Theater sequence was planned
+- [ ] No design-preview material in the cut: no plaques, labels, QA marks, enlarged or floating puppets
 - [ ] Every moving object passes the motion gates in `motion-physics.md` (causality, connection,
       rolling, contact, continuity, puppet style) on start / ¼ / ½ / ¾ / end frames
 - [ ] Novel-vs-history flagged where it matters

@@ -8,8 +8,9 @@ prompts, and reuse the same reference sheet for every shot.
 - Flat translucent dyed-leather look: colored panels with **fine carved openwork** (dots, scales,
   cloud scrolls, lattice) that let lamp light through; thin dark outline `#1E1208`.
 - Proportions: head ≈ 1/6 of height; long torso; slim limbs. Profile or ¾ profile only.
-- Joints pinned with small round rivets (shoulder, elbow, wrist, hip, knee, neck); visible thin
-  control rods from the neck and both hands down out of frame.
+- Joints pinned with small round rivets (shoulder, elbow, wrist, hip, knee, neck). Thin control
+  rods run from the neck and both hands down out of frame; they are **hidden in the default
+  Cinematic mode** and shown only in Traditional Theater mode (see SKILL.md, *Stage modes*).
 - Faces follow **Chinese opera face-paint color logic** (a convention, not a copy of any production):
   red = loyalty and courage, black = fierce honesty, white = cunning, gold = gods/emperors,
   plain skin = ordinary or gentle people.
@@ -77,7 +78,7 @@ prompts, and reuse the same reference sheet for every shot.
 - **Peasants**: undyed tan cut-out `#B59863` with simple carving, topknots; 6 variants, recolor only.
 - **Yellow Turbans**: same bodies + yellow headscarves `#D9A520`; used in crowds of 30–300.
 - **Han soldiers**: red-brown armor `#7A2E1E`, spears; **eunuchs**: purple and black court robes.
-- Horses: carved flat horses on two rods, chestnut `#8A5A3B`, dark `#2A2420` or white `#E2D8C4`
+- Horses: carved flat horses (two belly rods in Theater mode), chestnut `#8A5A3B`, dark `#2A2420` or white `#E2D8C4`
   (the oath's white horse); riders are separate pieces parented to the saddle. Withers at about a
   standing puppet's shoulder height. Saddle cloth with a fret band, breast strap, bridle to the bit.
 - Carriages: two-wheeled Han carriage with a lattice-carved box, big spoked wheels (radius ≈ a
@@ -97,4 +98,5 @@ prompts, and reuse the same reference sheet for every shot.
 - For walking, use planted-foot contact intervals and a short recovery arc. Stylized gliding is acceptable only when the feet do not visibly skate relative to the stage.
 - Horses require shoulder/hip/hoof pivots, a consistent gait cycle, and explicit harness attachment anchors; a horse and carriage must never be animated as unrelated sprites.
 - Props that are grasped, pushed, pulled, worn or ridden inherit the appropriate attachment transform, unless a deliberate release is shown.
-- Preserve flat 2D silhouette, side/three-quarter profile, visible control rods and unanimated faces.
+- Preserve flat 2D silhouette, side/three-quarter profile, articulated rivets and unanimated faces;
+  control rods only in Traditional Theater mode.

@@ -1,7 +1,7 @@
 # Motion and physics bible — "Lantern" style (V2)
 
 ## Principle
-Use **causal stylized physics**: a shadow puppet is theatrical, but visible mechanical relationships must be believable. Do not require a heavy rigid-body engine for ordinary 2D shots. Preserve rods, flat profiles and deliberate puppet timing.
+Use **causal stylized physics**: a shadow puppet is theatrical, but visible mechanical relationships must be believable. Do not require a heavy rigid-body engine for ordinary 2D shots. Preserve flat profiles, pinned joints and deliberate puppet timing; control rods appear only in Traditional Theater mode.
 
 ## Before animation: build a motion contract
 For every moving object record: `id`, `driver`, `parent/attachments`, `world path`, `ground/contact points`, `dimensions`, `speed`, `timing`, and `visibility`.
@@ -37,7 +37,8 @@ For every moving object record: `id`, `driver`, `parent/attachments`, `world pat
 3. **Rolling:** when wheel radius is `r`, angular change agrees with travel distance `d` via `d/r`; no wheel slide.
 4. **Contact:** wheels, hooves and planted feet meet ground; no visible sinking/floating.
 5. **Continuity:** vehicle size, orientation, horse identity and travel direction persist across cuts.
-6. **Puppet style:** flat silhouettes, articulated rivets, rods and intentionally theatrical movement remain intact.
+6. **Puppet style:** flat silhouettes, articulated rivets and intentionally theatrical movement remain intact; no rods in Cinematic mode, rods attached to neck/hands/body in Theater mode.
+8. **Scene, not preview:** only participating puppets and objects at shot scale on the ground line; no preview plaques, labels or QA marks.
 7. **Preview:** inspect start, quarter, middle, three-quarter and end frames, plus the entire short motion clip; fix defects before final export.
 
 ## Failure example

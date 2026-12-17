@@ -98,7 +98,7 @@ python3 pebble/film/sound001.py narration.mp3 picture.mp4 final.mp4 [--stems ste
 ## Lantern puppets (`lantern/`)
 
 Code-drawn shadow puppets for the three-kingdoms-shadow skill. `lantern.mjs` holds the puppet
-rig (carved see-through panels, pinned joints, rods, opera face paint, swappable headgear and
+rig (carved see-through panels, pinned joints, opera face paint, swappable headgear and
 weapons), the cast from the puppet bible, crowd extras, the lit stage with six light moods, and
 captions, name cards and act cards. `scenes.mjs` has the style tests.
 
@@ -120,15 +120,27 @@ the ground, 0 px shaft-to-yoke gap, 0 px wheel slip, no over-reaching legs.
 
 **Captions are off by default.** Add `--captions` to `render.mjs` or `animate.mjs` to show them.
 
+**Stage modes.** Cinematic is the default: no control rods anywhere, while joints, rivets, reins and
+shafts stay. Add `--theater` for Traditional Theater sequences, where the rods are shown.
+
+**Design previews vs. story scenes.** `scenes.mjs` holds story-scene tests only: correctly scaled,
+grounded, and in Cinematic mode. `previews.mjs` holds the design sheets: enlarged cast, horses,
+carriage and tree, with rods and QA overlays. They render in Theater mode, and each sheet carries
+a "Design preview · not for episodes" plaque.
+
 ```bash
-node lantern/render.mjs lantern/samples          # cast sheet + 5 test frames
+node lantern/render.mjs lantern/samples                     # story-scene test frames
+node lantern/render.mjs --previews lantern/samples/previews # design previews
 node lantern/animate.mjs lantern/samples/oath-motion-test.mp4
 node lantern/animate.mjs lantern/samples/walk-motion-test.mp4 walk
 node lantern/animate.mjs lantern/samples/road-motion-test.mp4 road
 ```
 
-Samples: [cast sheet](lantern/samples/cast-sheet.png), [oath medium](lantern/samples/test-oath-medium.png),
+Previews: [cast sheet](lantern/samples/previews/cast-sheet.png), [horses, carriage and tree](lantern/samples/previews/mounts-sheet.png),
+[walk QA](lantern/samples/previews/qa-walk-contacts.png) (cyan = planted feet).
+
+Scenes: [oath medium](lantern/samples/test-oath-medium.png),
 [Guan Yu close-up](lantern/samples/test-guanyu-closeup.png), [court wide](lantern/samples/test-court-wide.png),
 [fire rebellion](lantern/samples/test-fire-rebellion.png), [oath motion test](lantern/samples/oath-motion-test.mp4),
-[walk contacts](lantern/samples/test-walk-contacts.png) (cyan = planted feet), [walk motion test](lantern/samples/walk-motion-test.mp4),
+[walk motion test](lantern/samples/walk-motion-test.mp4),
 [road with horses](lantern/samples/test-road-horses.png), [road motion test](lantern/samples/road-motion-test.mp4).

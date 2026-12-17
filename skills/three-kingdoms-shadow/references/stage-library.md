@@ -7,7 +7,8 @@
 - **Layered painted backdrops** at decreasing opacity: far mountain ridges (3 layers, softer and
   lighter with distance), mid props (trees, buildings), stage strip.
 - **Stage strip**: a thin carved wooden band along the bottom third with a repeating fret / cloud
-  pattern; puppets stand on it. Below it: the dark understage `#28140B` where rods disappear.
+  pattern; puppets stand on it. Below it: the dark understage `#28140B` (where rods disappear in
+  Theater mode).
 - Puppets cast a faint soft **second shadow** slightly offset (the screen's depth).
 
 ## Palette (sampled from the approved test episode, then extended)
@@ -40,7 +41,7 @@
 
 | Set | Backdrop pieces | Notes |
 |---|---|---|
-| **Peach garden** | 3 blossom trees with carved round blossoms, altar table with incense burner, ox and white horse | Oath / triumph light; falling petals |
+| **Peach garden** | Carved peach trees in full bloom (forked trunk with bark grain; round, lumpy canopy of overlapping cut-out clusters in two pinks with dark limbs showing through; dense five-petal blossoms in three pinks with a deep-rose heart and gold stamens; fallen petals at the roots), altar table with incense burner, ox and white horse | Oath / triumph light; falling petals |
 | **Village street** | 2–3 houses with lattice windows, notice board (recruitment poster), well | Amber |
 | **Inn / wine shop** | Counter, wine jars in a row, hanging lantern, cart outside | Amber, warm lantern |
 | **Imperial court** | Stepped throne under lattice canopy, two pillars with studs, officials in rows | Court light |

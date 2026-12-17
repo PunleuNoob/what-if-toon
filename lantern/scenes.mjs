@@ -3,27 +3,12 @@ import { horse, carriage, HORSE_GAITS } from './mount.mjs';
 import { walkPose, walkDistance, GAITS, blendPose, rodEase, CAST, EXTRAS, puppet, stage, svg, blossomTree, altar, throne, pillar, banner, campfire, caption, nameCard, actCard, petals, defs, MOODS, INK, GOLD } from './lantern.mjs';
 const { liuBei, guanYu, zhangFei, zhangJue, emperorLing, zhangRang, caoCao, luZhi } = CAST;
 
-export function castSheet() {
-  const order = [liuBei, guanYu, zhangFei, caoCao, zhangJue, emperorLing, zhangRang, luZhi];
-  let b = stage('amber', { strip: 2000, hills: false, lampY: 400 });
-  for (const row of [0, 1]) {
-    const y = row ? 990 : 470;
-    b += `<rect x="-10" y="${y}" width="1940" height="14" fill="#7D582E" stroke="${INK}" stroke-width="2"/>`;
-    order.slice(row * 4, row * 4 + 4).forEach((c, i) => {
-      const x = 260 + i * 470;
-      b += puppet(c, { x, y, s: 0.6, pose: c === emperorLing ? 'stand' : c === zhangRang ? 'sleeves' : 'weapon', rods: false });
-      b += `<text x="${x + 20}" y="${y + 50}" text-anchor="middle" font-family="'Cormorant Garamond', serif" font-weight="700" font-size="34" fill="#2B1A0E">${c.name} <tspan font-family="'Noto Serif SC', serif" font-size="28">${c.zh}</tspan></text>`;
-    });
-  }
-  return svg(b, 'amber');
-}
-
 export const OATH_DUR = 4.5;
 export function oath(t = OATH_DUR) {
   // bow to the altar, then rise and raise hands/cup one after another (rod lag), slow push-in
   const p = (d) => { const k1 = rodEase((t - d) / 0.9); const k2 = rodEase((t - d - 1.2) / 0.9); return t < d + 1.2 ? blendPose('stand', 'bow', k1) : blendPose('bow', 'oath', k2); };
   const pc = (d) => { const k1 = rodEase((t - d) / 0.9); const k2 = rodEase((t - d - 1.2) / 0.9); return t < d + 1.2 ? blendPose('stand', 'bow', k1) : blendPose('bow', 'cup', k2); };
-  let b = stage('oath', { lampX: 960, lampY: 260 }) + blossomTree(330, 900, 1.25) + blossomTree(1650, 900, 1.1, true) + altar(1360, 900, 1.1);
+  let b = stage('oath', { lampX: 960, lampY: 260 }) + blossomTree(300, 900, 1.0) + blossomTree(1700, 900, 0.9, true, 11) + altar(1360, 900, 1.1);
   b += puppet(zhangFei, { x: 440, y: 900 + Math.sin(t * 2.1) * 2, s: 0.9, pose: p(0.5), hold: null });
   b += puppet(guanYu, { x: 760, y: 900 + Math.sin(t * 2.1 + 1) * 2, s: 0.9, pose: p(0.35), hold: null });
   b += puppet(liuBei, { x: 1080, y: 900 + Math.sin(t * 2.1 + 2) * 2, s: 0.9, pose: pc(0.2), hold: 'cup' });
@@ -67,9 +52,9 @@ const WALKERS = [
   { c: 'guanYu', gait: 'stride', x0: -160, dist: 1040, t0: 0.45, dur: 4.8, hold: 'glaive' },
   { c: 'liuBei', gait: 'walk', x0: -60, dist: 1320, t0: 0, dur: 5.6, hold: null },
 ];
-export function walk(t = WALK_DUR, { debug = false } = {}) {
+export function walk(t = WALK_DUR, { debug = false, raw = false } = {}) {
   const G = 900, s = 0.62;
-  let b = stage('amber', { lampX: 1100, lampY: 300 }) + blossomTree(1720, 900, 0.9, true);
+  let b = stage('amber', { lampX: 1100, lampY: 300 }) + blossomTree(1740, 900, 0.75, true, 3);
   let marks = '';
   for (const w of WALKERS) {
     const c = CAST[w.c], H = c.height || 1, k = s * H;
@@ -79,9 +64,9 @@ export function walk(t = WALK_DUR, { debug = false } = {}) {
     b += puppet(c, { x, y: G, s, pose: P, hold: w.hold === null ? null : w.hold });
     if (debug) P._F.forEach((f) => { if (f.stance) marks += `<line x1="${x + k * f.x - 30}" y1="${G}" x2="${x + k * f.x + 40}" y2="${G}" stroke="#00E0FF" stroke-width="5"/>`; });
   }
+  if (raw) return b + marks;
   return svg(b + marks, 'amber', { z: 1, cx: 960, cy: 540 });
 }
-const walkStill = () => walk(2.6, { debug: true });
 
 // Road test (horse rig). Motion contract (motion-physics.md):
 //  - horse 'chestnut' + rider Guan Yu: driver = the horse's own gait; rider parented to the saddle;
@@ -100,7 +85,7 @@ function rig(t, t0, dur, dist) {
 }
 export function road(t = ROAD_DUR) {
   const G = 900, s = 0.5;
-  let b = stage('amber', { lampX: 1100, lampY: 300 }) + blossomTree(1800, 900, 0.8, true);
+  let b = stage('amber', { lampX: 1100, lampY: 300 }) + blossomTree(1760, 900, 0.8, true, 5);
   const r = rig(t, 0, 6.8, 3500);           // rider leads (rig-local units: stage px / s)
   const a = rig(t, 0.7, 7.0, 2500);         // carriage follows
   b += carriage('official', { x: -380, y: G, s, dist: a.d, gait: { ...HORSE_GAITS.walk, lift: HORSE_GAITS.walk.lift * a.k }, horseKind: 'dark', driver: CAST.luZhi });
@@ -109,4 +94,6 @@ export function road(t = ROAD_DUR) {
 }
 const roadStill = () => road(ROAD_DUR);
 
-export const SCENES = { 'cast-sheet': castSheet, 'test-oath-medium': oath, 'test-guanyu-closeup': closeup, 'test-court-wide': court, 'test-fire-rebellion': fire, 'test-walk-contacts': walkStill, 'test-road-horses': roadStill };
+// Story-scene tests only: correctly scaled, grounded, as they would appear in an episode.
+// Design previews (enlarged pieces, construction details, QA overlays) live in previews.mjs.
+export const SCENES = { 'test-oath-medium': oath, 'test-guanyu-closeup': closeup, 'test-court-wide': court, 'test-fire-rebellion': fire, 'test-road-horses': roadStill };
