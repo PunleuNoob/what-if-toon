@@ -20,9 +20,9 @@ export async function renderClip(scene, dur, out, { fps = 30, from = 0 } = {}) {
   ff.stdin.end(); await done; await b.close();
   return out;
 }
-export async function renderStill(svgString, out) {
+export async function renderStill(svgString, out, { width = 1920, height = 1080 } = {}) {
   const b = await chromium.launch();
-  const p = await b.newPage({ viewport: { width: 1920, height: 1080 } });
+  const p = await b.newPage({ viewport: { width, height } });
   await p.goto(pathToFileURL(join(here, 'fonts', 'page.html')).href);
   await p.evaluate((s) => { document.getElementById('s').innerHTML = s; return document.fonts.ready; }, svgString);
   await p.locator('svg').first().screenshot({ path: out });

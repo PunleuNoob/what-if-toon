@@ -139,6 +139,18 @@ node lantern/intel.mjs "Guan Yu riding toward the Peach Garden" --render --still
 ```
 For riding, it adds a horse, keeps the rider on the saddle, puts the reins in the hand, drives the gait from distance, keeps the hooves on the floor, tracks with the camera, then pushes in to medium and to a close-up at the garden gate. It writes [the plan and gate report](lantern/samples/intel/guan-yu-riding-toward-the-peach-garden.plan.md) and [the clip](lantern/samples/intel/guan-yu-riding-toward-the-peach-garden.mp4).
 
+**Before rendering.** `intel.mjs` runs: plan → relationship graph → build → motion gates → graph check → visual quality gate → render.
+- **Relationship graph** (`graph.mjs`). Who rides, holds or carries what; reins to the bit; hooves on the floor; travel along the road; each set piece's depth band and its place behind the rider. Every edge is measured on every frame.
+- **Occlusion priority** (`occlusion.mjs`). The order is: face, then hands and props, then mount or vehicle, then supporting characters, then decoration. Decoration fades where it would hide the face or hands. [Branch stress test](lantern/samples/intel/guan-yu-riding-toward-the-peach-garden-occlusion-t11.png): the face goes from 64% hidden (raw) to 8% (resolved).
+- **Visual quality gate** (`quality.mjs`). Eight measured questions: recognizable faces, connected rigs, grounded hooves and wheels, attached weapons, important actions not hidden, consistent scales, no unintended rods, composition right for the shot size. A failing scene is not rendered.
+
+**Transitions** (`transitions.mjs`):
+- Screen slide, with a carved seam post, for journeys.
+- Ink bloom for dramatic turns.
+- Lantern fade, where the lamp gutters to an ember and relights in the next mood, for time and emotion.
+
+`reel()` joins scenes, and both keep moving through the transition. See the [demo reel](lantern/samples/transitions/transitions-reel.mp4).
+
 **Trees** (`trees.mjs`) are carved set pieces. The peach comes in four forms (`round`, `tall`,
 `wide`, `young`) and four bloom stages (`bud`, `full`, `fall`, `bare`). There are also a swaying
 willow, a pine with tiered needle pads, and a bamboo grove. Every tree is seeded, so no two repeat.
@@ -159,7 +171,8 @@ node lantern/render.mjs --previews lantern/samples/previews # design previews
 node lantern/animate.mjs lantern/samples/oath-motion-test.mp4
 node lantern/animate.mjs lantern/samples/walk-motion-test.mp4 walk
 node lantern/animate.mjs lantern/samples/road-motion-test.mp4 road
-node lantern/gates.mjs                                     # motion gates for every rig
+node lantern/gates.mjs                                     # motion + gait gates for every rig
+node lantern/transitions.mjs lantern/samples/transitions/transitions-reel.mp4
 ```
 
 Previews: [cast sheet](lantern/samples/previews/cast-sheet.png), [carts](lantern/samples/previews/carts-sheet.png), [draught animals and harness](lantern/samples/previews/mounts-sheet.png),

@@ -11,6 +11,63 @@ node lantern/intel.mjs "Guan Yu riding toward the Peach Garden" --render --still
 It writes `lantern/samples/intel/<slug>.plan.md` (the seven analyses and the measured gates),
 stills, and the clip. The exit code is 1 if any gate fails.
 
+## Pipeline
+
+**plan → relationship graph → build → motion gates → graph check → visual quality gate → render.**
+`--render` renders only when every gate passes. `--force` overrides that, but don't use it for
+episode footage. `--occlusion <t>` renders a stress test: a blossoming branch in the foreground
+crossing the rider, shown raw and resolved.
+
+## Scene Relationship Graph (`lantern/graph.mjs`)
+
+Nodes are characters, faces, hands, horses, reins, weapons, set pieces and the floor. Each has a
+priority (below) and a depth band (`stage`, `background`, `foreground`, `farAir`…). Edges are relations, and each relation
+promises an invariant that `checkGraph` measures on every frame:
+
+| Relation | Invariant | Tolerance |
+|---|---|---|
+| rides | The rider's hip stays on the saddle seat (constant distance) | 0.05 px |
+| holds | The reins start exactly in the hand | 0.05 px |
+| connects | The reins end at the bit ring and never stretch | 0.05 px |
+| carries | The weapon grip is in the near hand; blade and butt stay above the floor | 0.05 px |
+| contacts | Stance hooves are on the floor and do not slide | 0.5 px |
+| movesAlong | The horse travels along the road at the planned distance (no surge, no backing) | 0.5 px/frame |
+| belongsTo | A set piece is drawn in the same depth band on every frame | 0 frames |
+| behind | A set piece is drawn behind the rider on every frame | 0 frames |
+| pulls | The shaft tip stays on the harness; wheels turn by distance ÷ radius | 0.05 px |
+
+The builder reads the graph: who rides what, what is carried, and every tree's depth band.
+
+## Occlusion priority (`lantern/occlusion.mjs`)
+
+| Priority | What | Max covered | Decoration that crosses it |
+|---|---|---|---|
+| 1 | The main character's face | 10% | Fades to 12% |
+| 2 | Their hands, reins and important props (the blade) | 30% | Fades to 40% |
+| 3 | The animal or vehicle in the action | 60% | Hooves in contact: grass fades to 35% |
+| 4 | Supporting characters | 85% | — |
+| 5 | Environmental decoration | — | — |
+
+Only something drawn above the target and of lower priority counts as covering it. The resolver
+fades decoration smoothly as it approaches a protected region (over a 50 px margin), so nothing pops.
+Measured on the demo:
+- Face: 7.8% covered raw, 0.9% resolved.
+- Hooves: 90% raw (grass in front of the stage), 31.5% resolved.
+- With a branch across the close-up: 64% raw, 8% resolved.
+
+## Visual quality gate (`lantern/quality.mjs`)
+
+| Question | Measured as | Pass |
+|---|---|---|
+| Are important characters recognizable? | Face height on screen, coverage, frames off screen | ≥ 40 px, ≤ 10%, 0 |
+| Are vehicles physically connected? | rides / holds / connects / pulls edges | All hold |
+| Are hooves and wheels touching the ground? | contacts / movesAlong edges | All hold |
+| Are weapons attached correctly? | carries edges | All hold |
+| Are foreground objects hiding important actions? | Coverage by priority (raw and resolved) | 10 / 30 / 60% |
+| Are all characters drawn at consistent scales? | Measured hip–neck and leg-span scale ÷ scene scale × bible height | ±1% |
+| Are there unintended control rods? | `class="rod"` count in every frame (Cinematic mode) | 0 |
+| Is the composition suitable for the shot type? | Framing range, headroom (wide ≤ 56%, medium ≤ 40%, close-up ≤ 15%), lead room ≥ 40%, subject in frame | All |
+
 ## The seven analyses (fill in for every shot)
 
 | # | Question | Output |

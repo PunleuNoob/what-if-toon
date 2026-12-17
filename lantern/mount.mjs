@@ -23,9 +23,11 @@ const LEATHER = '#3A2414', ROPE = '#8A6A40';
 // Body frame: ground y = 0, facing +x, puppet units / K. Anchors are points on the body the harness uses:
 //   bit (moves with the head nod), saddle, yoke (top of the yoke saddle / neck yoke), tug (shaft loop
 //   at the barrel side), breast (breast collar), rump (breeching), pad (saddle pad / terret base).
+// offs = phase lag of each foot; touchdown order is the reverse: walk lands LH → LF → RH → RF (lateral
+// sequence, a quarter stride apart), trot lands diagonal pairs together. gates.mjs verifies the order.
 const GAITS_EQ = {
   stand: { cycle: 300, duty: 1, lift: 0, offs: { LH: 0, LF: 0, RH: 0, RF: 0 }, nod: 0 },
-  walk: { cycle: 300, duty: 0.64, lift: 34, offs: { LH: 0, LF: 0.25, RH: 0.5, RF: 0.75 }, nod: 3 },
+  walk: { cycle: 300, duty: 0.64, lift: 34, offs: { LH: 0, LF: 0.75, RH: 0.5, RF: 0.25 }, nod: 3 },
   trot: { cycle: 380, duty: 0.52, lift: 52, offs: { LH: 0, RF: 0, RH: 0.5, LF: 0.5 }, nod: 1.5 },
 };
 export const ANIMALS = {
@@ -53,7 +55,7 @@ export const ANIMALS = {
     tug: [0, -206], breast: [168, -222], rump: [-170, -226], pad: [-10, -292],
     gaits: {
       stand: GAITS_EQ.stand,
-      walk: { cycle: 220, duty: 0.66, lift: 22, offs: { LH: 0, LF: 0.25, RH: 0.5, RF: 0.75 }, nod: 2 },
+      walk: { cycle: 220, duty: 0.66, lift: 22, offs: { LH: 0, LF: 0.75, RH: 0.5, RF: 0.25 }, nod: 2 },
       trot: { cycle: 240, duty: 0.58, lift: 30, offs: { LH: 0, RF: 0, RH: 0.5, LF: 0.5 }, nod: 1.5 },
     },
   },
@@ -134,7 +136,23 @@ function heights(A, dist, g) {
   return out;
 }
 // One frame of an animal at body distance `dist` (animal units).
-export function horseFrame(dist, gait = 'walk', A = ANIMALS.horse) {
+// Secondary motion (never bounces, never leads the body):
+//   nod   : the head and neck dip twice per stride as each forefoot lands; amplitude scales with speed,
+//           so a horse that slows settles its head; at rest it breathes (slow ±0.8°).
+//   tail  : a 4-segment chain; a wave travels down it a little behind the stride (follow-through),
+//           it streams back with speed, sways in the wind and, at rest, swishes now and then.
+//   rider : parented to the saddle; the torso counter-rotates 60% of the body pitch and leans back
+//           when the horse brakes, so the head rides steadier than the saddle (see animalSVG).
+const SWISH = [2.1, 7.9, 13.4, 19.6, 26.2, 31.5, 38.8, 44.1];   // seeded idle tail swishes (s)
+export function tailAngles(ph, k, t = null, w = 0.22) {
+  const sw = t == null ? 0 : SWISH.reduce((a, s0) => a + Math.exp(-(((t - s0) / 0.35) ** 2)), 0);
+  return [0, 1, 2, 3].map((i) => {
+    const wave = 5 * k * Math.sin(ph + 1 - 0.7 * i);                  // stride wave, later down the chain
+    const idle = t == null ? 0 : (1 - k) * (1.6 * Math.sin(0.9 * t - 0.5 * i) + 9 * sw * Math.sin(7 * t - 0.8 * i));
+    return 100 + 8 * k + 5 * w + (i ? 3 * i * k : 0) + wave + idle;   // degrees: 90 = straight down, 180 = straight back
+  });
+}
+export function horseFrame(dist, gait = 'walk', A = ANIMALS.horse, { k = 1, t = null, wind = 0.22 } = {}) {
   const g = gaitOf(A, gait);
   const legs = legTargets(A, dist, g);
   const [hF, hH] = g.duty >= 1 ? rawHeights(A, dist, g) : heights(A, dist, g);
@@ -143,8 +161,9 @@ export function horseFrame(dist, gait = 'walk', A = ANIMALS.horse) {
   const pitch = deg(Math.atan2(dyF - dyH, span));
   const B = (p) => { const r = rot(p, pitch, A.hind.pivot); return [r[0] + dist, r[1] + dyH]; };
   const ph = (2 * Math.PI * dist) / g.cycle;
-  const nod = g.nod * Math.sin(2 * ph);
-  return { A, g, legs, pitch, dyH, B, nod, tail: 5 * Math.sin(ph + 1), dist };
+  const nod = g.nod * k * Math.sin(2 * ph - 0.5) + (t == null ? 0 : (1 - k) * 0.8 * Math.sin(2 * Math.PI * 0.22 * t));
+  const tails = tailAngles(ph, k, t, wind);
+  return { A, g, legs, pitch, dyH, B, nod, tail: tails[0] - 110, tails, dist, k };
 }
 
 // ---------- Rein / rope / strap ----------
@@ -160,12 +179,30 @@ const strap = (a, b, w = 9, fill = LEATHER) => `<path d="M ${a[0]},${a[1]} L ${b
 const ring = (p, r = 9, c = GOLD) => `<circle cx="${p[0]}" cy="${p[1]}" r="${r}" fill="none" stroke="${INK}" stroke-width="${r * 0.6 + 2}"/><circle cx="${p[0]}" cy="${p[1]}" r="${r}" fill="none" stroke="${c}" stroke-width="${r * 0.4}"/>`;
 
 // ---------- Animal drawing ----------
+// tapered tail along a chain of segments (angles in degrees), as one carved panel
+function tailChain(root, angs, segs, widths, fill, pattern = null) {
+  const pts = [root];
+  angs.forEach((a, i) => { const p = pts[i]; pts.push([p[0] + segs[i] * Math.cos(rad(a)), p[1] + segs[i] * Math.sin(rad(a))]); });
+  const L = [], R = [];
+  pts.forEach((p, i) => { const a = rad(angs[Math.min(i, angs.length - 1)]), n = [-Math.sin(a), Math.cos(a)], w = widths[i] / 2; L.push([p[0] + n[0] * w, p[1] + n[1] * w]); R.push([p[0] - n[0] * w, p[1] - n[1] * w]); });
+  const ring_ = [...L, ...R.reverse()];
+  let d = `M ${ring_[0][0].toFixed(1)},${ring_[0][1].toFixed(1)}`;
+  for (let i = 1; i < ring_.length; i++) { const a = ring_[i - 1], b = ring_[i]; d += ` Q ${a[0].toFixed(1)},${a[1].toFixed(1)} ${((a[0] + b[0]) / 2).toFixed(1)},${((a[1] + b[1]) / 2).toFixed(1)}`; }
+  d += ' Z';
+  return { svg: panel(d, fill, pattern, { line: 3 }), pts };
+}
 function horseLook(A, h, F) {
   const mule = A.kind === 'mule', W = A.withers;
   let tail;
-  if (mule) tail = `<g transform="rotate(${F.tail},-182,-300)"><path d="M -180,-300 C -200,-270 -206,-220 -204,-170" fill="none" stroke="${INK}" stroke-width="13" stroke-linecap="round"/><path d="M -180,-300 C -200,-270 -206,-220 -204,-170" fill="none" stroke="${h.coat}" stroke-width="7" stroke-linecap="round"/>${panel('M -214,-182 C -222,-140 -200,-112 -190,-140 C -188,-160 -194,-176 -204,-188 Z', h.mane, null, { line: 2.5 })}</g>`;
-  else tail = `<g transform="rotate(${F.tail},-182,-300)">${panel('M -182,-306 C -222,-292 -246,-230 -244,-140 C -236,-120 -214,-124 -206,-142 C -210,-206 -196,-262 -170,-288 Z', h.mane, null, { line: 3 })}` +
-    [0, 1, 2, 3].map((i) => `<path d="M ${-196 - i * 9},${-280 + i * 6} C ${-222 - i * 6},${-230} ${-226 - i * 4},${-190} ${-222 - i * 3},${-140 + i * 4}" fill="none" stroke="${INK}" stroke-width="3" opacity=".7"/>`).join('') + `</g>`;
+  const ta = F.tails || tailAngles(0, 0);
+  if (mule) {   // thin tail, tuft at the end
+    const c = tailChain([-180, -300], ta.map((a) => a - 8), [34, 34, 30, 26], [13, 10, 9, 9, 16], h.coat);
+    const e = c.pts[4];
+    tail = c.svg + panel(`M ${e[0] - 10},${e[1] - 14} C ${e[0] - 18},${e[1] + 24} ${e[0] + 6},${e[1] + 44} ${e[0] + 12},${e[1] + 16} C ${e[0] + 12},${e[1]} ${e[0] + 6},${e[1] - 12} ${e[0] - 2},${e[1] - 18} Z`, h.mane, null, { line: 2.5 });
+  } else {
+    const c = tailChain([-182, -300], ta, [44, 46, 46, 42], [30, 40, 46, 40, 14], h.mane);
+    tail = c.svg + [-8, 0, 8].map((o) => { const P = c.pts.map((p, i) => [p[0] + o * (i / 4) * 0.8, p[1]]); return `<path d="M ${P[1][0].toFixed(1)},${P[1][1].toFixed(1)} Q ${P[2][0].toFixed(1)},${P[2][1].toFixed(1)} ${((P[2][0] + P[3][0]) / 2).toFixed(1)},${((P[2][1] + P[3][1]) / 2).toFixed(1)} T ${P[4][0].toFixed(1)},${(P[4][1] - 6).toFixed(1)}" fill="none" stroke="${INK}" stroke-width="2.5" opacity=".6"/>`; }).join('');   // carved hair lines
+  }
   const body = panel('M -180,-300 C -194,-346 -126,-362 -40,-352 L 92,-348 C 152,-352 178,-320 172,-274 C 166,-224 120,-204 60,-208 L -92,-210 C -152,-212 -188,-242 -180,-300 Z', h.coat, h.pattern);
   const neck = 'M 70,-344 C 104,-424 146,-474 196,-496 L 236,-474 C 214,-430 192,-366 176,-286 Z';
   const headP = mule ? 'M 188,-508 C 224,-516 254,-488 296,-430 C 312,-408 306,-386 288,-382 C 262,-380 238,-396 220,-416 C 204,-438 188,-464 188,-508 Z'
@@ -185,7 +222,9 @@ function horseLook(A, h, F) {
 }
 function oxLook(A, h, F) {
   const W = A.withers;
-  const tail = `<g transform="rotate(${F.tail * 0.6},-166,-250)"><path d="M -166,-252 C -184,-224 -188,-176 -186,-124" fill="none" stroke="${INK}" stroke-width="10" stroke-linecap="round"/><path d="M -166,-252 C -184,-224 -188,-176 -186,-124" fill="none" stroke="${h.coat}" stroke-width="5" stroke-linecap="round"/>${panel('M -194,-136 C -200,-104 -172,-98 -176,-132 Z', h.mane, null, { line: 2.5, rim: false })}</g>`;
+  const ta = (F.tails || tailAngles(0, 0)).map((a) => 90 + (a - 110) * 0.6);   // the ox tail hangs and swings less
+  const c = tailChain([-166, -252], ta, [32, 32, 32, 30], [10, 8, 7, 7, 7], h.coat), e = c.pts[4];
+  const tail = c.svg + panel(`M ${e[0] - 8},${e[1] - 10} C ${e[0] - 14},${e[1] + 22} ${e[0] + 12},${e[1] + 26} ${e[0] + 8},${e[1] - 8} Z`, h.mane, null, { line: 2.5, rim: false });
   const body = panel('M -168,-226 C -176,-276 -130,-290 -60,-288 L 40,-292 C 62,-322 108,-326 128,-298 C 160,-282 170,-236 160,-196 C 148,-158 100,-148 50,-150 L -96,-152 C -146,-154 -166,-184 -168,-226 Z', h.coat, h.pattern);
   let nk = panel('M 112,-306 C 162,-308 204,-292 230,-268 C 254,-252 274,-236 282,-218 C 286,-204 276,-196 262,-198 C 242,-200 228,-206 216,-210 C 200,-198 182,-180 172,-166 C 160,-160 150,-170 146,-186 L 132,-240 Z', h.coat, null);
   nk += `<path d="M 206,-266 C 194,-300 206,-330 238,-342 C 224,-322 218,-298 224,-268 Z" fill="${h.horn}" stroke="${INK}" stroke-width="3" stroke-linejoin="round"/>`;
@@ -253,7 +292,7 @@ function animalSVG(A, h, F, { rider = null, riderPose = null, riderOpts = {}, ha
       rid += rope(hd, bit, L, { w: 3.4 });
       rOut.reins.push({ a: hd, b: bit, L, d: dist2(hd, bit) });
     }
-    rOut.hip = o.hip; rOut.neck = o.neck;
+    rOut.hip = o.hip; rOut.neck = o.neck; rOut.face = o.face; rOut.weapon = o.weapon; rOut.scale = o.scale; rOut.nearHand = o.nearHand; rOut.lean = (riderPose || RIDE).lean;
   }
   const bodyG = `<g transform="translate(${F.B([0, 0])[0] - rot([0, 0], pitch, A.hind.pivot)[0]},${dyH}) rotate(${pitch},${A.hind.pivot[0]},${A.hind.pivot[1]})">${body}${rid}</g>`;
   g += bodyG + draw('LH', h.coat) + draw('LF', h.coat);
@@ -264,7 +303,14 @@ function animalSVG(A, h, F, { rider = null, riderPose = null, riderOpts = {}, ha
     bit: B(rot(A.bit, F.nod, A.withers)), bit0: B(A.bit), saddle: B(A.saddle), yoke: B(A.yoke), tug: B(A.tug), breast: B(A.breast),
     rump: B(A.rump), pad: B(A.pad), terret: terret && B(terret), girth: B([A.pad[0] - 4, -212]), pitch,
   };
-  if (rOut) { anchors.rider = { ...rOut, rawHands: rOut.hands, hip: B(rOut.hip), neck: B(rOut.neck), saddleSeat: B([A.saddle[0] - 4, A.saddle[1]]), hands: rOut.hands.map(B), bitW: B(rOut.bit) }; }
+  if (rOut) {
+    const wp = rOut.weapon && { ...rOut.weapon, grip: B(rOut.weapon.grip), tip: B(rOut.weapon.tip), butt: B(rOut.weapon.butt) };
+    anchors.rider = { ...rOut, rawHands: rOut.hands, hip: B(rOut.hip), neck: B(rOut.neck), saddleSeat: B([A.saddle[0] - 4, A.saddle[1]]), hands: rOut.hands.map(B), bitW: B(rOut.bit),
+      face: { c: B(rOut.face.c), r: rOut.face.r }, weapon: wp, nearHandW: B(rOut.nearHand), head: B(rot(A.bit, F.nod, A.withers)) };
+  }
+  // hoof contact points (rig frame, ground y = −fet... drawn at ank) for the occlusion and contact gates
+  anchors.hooves = Object.fromEntries(Object.entries(legs).map(([k, L]) => [k, { p: L.sol.ank, stance: L.stance }]));
+  anchors.body = { c: B([0, -280]), rx: 200, ry: 90 };
   return { svg: g, anchors };
 }
 
@@ -280,11 +326,14 @@ const shadowed = (inner) => `<g transform="translate(9,6)" opacity=".2" filter="
 const contact = (cx, w, op = 0.28) => `<ellipse cx="${cx}" cy="4" rx="${w}" ry="${Math.max(6, w * 0.07)}" fill="${INK}" opacity="${op}" filter="url(#blur6)"/>`;
 
 // A horse (or mule / ox), optionally ridden. dist in rig-local units; stage x of the animal = x + s * dist.
-export function horse(h, { x = 0, y = 900, s = 0.6, dist = 0, gait = 'walk', liftK = 1, flip = false, rider = null, riderPose = null, riderOpts = {}, harness = 'saddle', shadow = true, out = null } = {}) {
+// t (s) and wind enable idle breathing, tail swish and wind sway; accel (stage px/s²) lets the rider brace.
+export function horse(h, { x = 0, y = 900, s = 0.6, dist = 0, gait = 'walk', liftK = 1, flip = false, rider = null, riderPose = null, riderOpts = {}, harness = 'saddle', shadow = true, out = null, t = null, wind = 0.22, accel = 0 } = {}) {
   const H = coatOf(h), A = ANIMALS[H.animal || 'horse'], K = A.K;
   const g0 = gaitOf(A, gait), G = liftK === 1 ? g0 : { ...g0, lift: g0.lift * liftK };
-  const F = horseFrame(dist / K, G, A);
-  const r = animalSVG(A, H, F, { rider, riderPose, riderOpts, harness });
+  const F = horseFrame(dist / K, G, A, { k: Math.min(1, liftK), t, wind });
+  // the rider absorbs the horse's motion: torso counter-rotates 60% of the pitch, leans back when braking
+  const pose = rider ? (() => { const P0 = riderPose || RIDE; return { ...P0, lean: (P0.lean || 0) - 0.6 * F.pitch + Math.max(-4, Math.min(4, (accel / s) * 0.012)) }; })() : riderPose;
+  const r = animalSVG(A, H, F, { rider, riderPose: pose, riderOpts, harness });
   if (out) Object.assign(out, { frame: F, anchors: r.anchors, K, A });
   const all = contact(F.B([0, -200])[0] * K, 170 * K) + `<g transform="scale(${K})">${r.svg}</g>`;
   return place(x, y, s, flip, shadow ? shadowed(all) : all);
@@ -481,7 +530,7 @@ export function carriage(type, { x = 0, y = 900, s = 0.5, dist = 0, gait = 'walk
   // animals: same distance, own phase; harness anchors in the rig frame (scaled by K, offset by depth)
   const team = [...Array(n)].map((_, i) => {
     const g = { ...g0, lift: g0.lift * liftK, offs: g0.duty >= 1 ? g0.offs : Object.fromEntries(Object.entries(g0.offs).map(([k, v]) => [k, v + (n > 1 ? PHASE[i] : 0)])) };
-    const F = horseFrame(dist / K, g, A);
+    const F = horseFrame(dist / K, g, A, { k: Math.min(1, liftK), t: t + i * 3.7, wind });
     const h = shadeCoat(coatOf(coats[i]), 1 - 0.1 * (n - 1 - i));
     const r = animalSVG(A, h, F, { harness: harnessOf(T.hitch, hitched.includes(i)) });
     const W = (p) => p && add(mul(p, K), offs[i]);

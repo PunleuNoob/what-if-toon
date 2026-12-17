@@ -49,5 +49,44 @@ for (const [type, T] of Object.entries(CART_TYPES)) {
   const gaits = T.animal === 'horse' ? ['walk', 'trot'] : ['walk'];
   for (const g of gaits) ok = run(`${type} cart (${g})`, (d, k, o, t) => carriage(type, { dist: d, gait: g, liftK: k, t, driver: CAST.luZhi, passenger: T.team > 1 ? null : CAST.liuBei, crew: type === 'war' ? CAST.guanYu : null, out: o })) && ok;
 }
+
+// ---------- Gait quality (horse animation): coordination, contact, steadiness, ground speed ----------
+// Steady travel over 3 strides. Footfall order: walk = lateral sequence LH → LF → RH → RF, a quarter
+// stride apart; trot = diagonal pairs (LH+RF, RH+LF) land together. Support: ≥ 2 hooves down at a walk
+// and trot. Bounce: withers rise-and-fall ≤ 3% (walk) / 5% (trot) of withers height, so the stage stays
+// theatrical. Rider: the head travels no more than the saddle (the torso absorbs the pitch). Ground
+// speed: the withers advance exactly with distance (≤ 0.6 units/frame of surge).
+import { horseFrame } from './mount.mjs';
+const GLIM = { walk: { bounce: 0.03, order: 0.04 }, trot: { bounce: 0.05, order: 0.04 } };
+function gaitQuality(kind, gait) {
+  const A = ANIMALS[kind], g = A.gaits[gait], N = 3 * 60, step = (3 * g.cycle) / N;
+  const down = [], R = { support: 9, bounce: 0, surge: 0, order: 0, head: 0, saddle: 0 };
+  let prev = null; const ys = [], hs = [], ss = [];
+  for (let i = 0; i <= N; i++) {
+    const d = i * step, F = horseFrame(d, g, A);
+    const st = Object.entries(F.legs).filter(([, L]) => L.stance).map(([k]) => k);
+    R.support = Math.min(R.support, st.length);
+    if (prev) for (const k of st) if (!prev.st.includes(k)) down.push({ k, ph: (d / g.cycle) % 1 });
+    const w = F.B(A.withers), cx = F.B([(A.front.pivot[0] + A.hind.pivot[0]) / 2, (A.front.pivot[1] + A.hind.pivot[1]) / 2]); ys.push(w[1]);
+    if (prev) R.surge = Math.max(R.surge, Math.abs((cx[0] - prev.cx[0]) - step));   // body centre: what the eye reads as ground speed
+    // rider head = saddle point + torso (260 units up) counter-rotated 60% of the pitch
+    const sd = F.B(A.saddle), lean = (-0.6 * F.pitch + F.pitch) * Math.PI / 180;   // net torso tilt in the world
+    ss.push(sd[1]); hs.push(sd[1] - 260 * Math.cos(lean) / A.K);
+    prev = { st, w, cx };
+  }
+  const rng_ = (a) => Math.max(...a) - Math.min(...a);
+  R.bounce = rng_(ys) / (-A.withers[1] + A.fet); R.head = rng_(hs); R.saddle = rng_(ss);
+  // footfall order: touchdowns sorted by phase in one stride
+  const first = {}; for (const e of down) if (!(e.k in first)) first[e.k] = e.ph;
+  const want = gait === 'walk' ? { LH: 0, LF: 0.25, RH: 0.5, RF: 0.75 } : { LH: 0, RF: 0, RH: 0.5, LF: 0.5 };
+  const base = first.LH; for (const [k, v] of Object.entries(want)) { const got = (((first[k] - base) % 1) + 1) % 1, err = Math.min(Math.abs(got - v), 1 - Math.abs(got - v)); R.order = Math.max(R.order, err); }
+  const L = GLIM[gait], fails = [];
+  if (R.support < 2) fails.push('support'); if (R.bounce > L.bounce) fails.push('bounce'); if (R.order > L.order) fails.push('footfall order');
+  if (R.surge > 0.6) fails.push('ground speed'); if (R.head > R.saddle + 0.5) fails.push('rider head');
+  console.log(`${fails.length ? 'FAIL' : 'PASS'}  ${(kind + ' ' + gait + ' gait').padEnd(26)} footfalls ${Object.entries(first).sort((a, b) => ((a[1] - base + 1) % 1) - ((b[1] - base + 1) % 1)).map(([k]) => k).join('→')} (order err ${R.order.toFixed(3)}) · min support ${R.support} · bounce ${(R.bounce * 100).toFixed(2)}% · surge ${R.surge.toFixed(3)} · saddle ${R.saddle.toFixed(1)} / head ${R.head.toFixed(1)}${fails.length ? '  ← ' + fails.join(', ') : ''}`);
+  return !fails.length;
+}
+console.log('');
+for (const [kind, gaits] of [['horse', ['walk', 'trot']], ['mule', ['walk']], ['ox', ['walk']]]) for (const g of gaits) ok = gaitQuality(kind, g) && ok;
 console.log(ok ? '\nAll gates pass.' : '\nSome gates FAIL.');
 if (!ok) process.exitCode = 1;

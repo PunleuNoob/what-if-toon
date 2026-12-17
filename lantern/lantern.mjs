@@ -274,6 +274,8 @@ export function shadeHex(hex, f) {
   return '#' + c.map((v) => v.toString(16).padStart(2, '0')).join('');
 }
 
+// weapon extent along its shaft (local y of the tip and the butt), for the attachment gate
+export const WEAPON_REACH = { glaive: [-500, 230], serpent: [-500, 240], swords: [-250, 19], staff: [-388, 260], tablet: [-90, 20], cup: [-20, 6] };
 function weapon(kind, [x, y], ang) {
   const W = {
     glaive: `<line x1="0" y1="-330" x2="0" y2="230" stroke="${INK}" stroke-width="9"/><line x1="0" y1="-330" x2="0" y2="230" stroke="#6B4A2A" stroke-width="5"/>` +
@@ -296,7 +298,7 @@ function weapon(kind, [x, y], ang) {
 // connections stay. 'theater': rods visible (intros, special sequences, behind the scenes).
 export const STAGE = { mode: 'cinematic' };
 export const ROD = (x1, y1, x2, y2) => STAGE.mode !== 'theater' ? '' : ROD_(x1, y1, x2, y2);
-const ROD_ = (x1, y1, x2, y2) => `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="${INK}" stroke-width="3.2" opacity=".75"/><line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="#8A6A40" stroke-width="1.2" opacity=".6"/>`;
+const ROD_ = (x1, y1, x2, y2) => `<g class="rod"><line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="${INK}" stroke-width="3.2" opacity=".75"/><line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="#8A6A40" stroke-width="1.2" opacity=".6"/></g>`;   // class="rod": the quality gate counts them
 
 // The puppet. o: { x, y (feet), s, pose (name or object), flip, rods (default true), shadow, hold, holdAng, dim }
 export function puppet(c, o = {}) {
@@ -352,7 +354,13 @@ export function puppet(c, o = {}) {
   if (o.out) {
     const L = rad(P.lean || 0), co = Math.cos(L), si = Math.sin(L), fx = (flip ? -1 : 1) * s * H, fy = s * H;
     const W = ([px, py]) => { const dx = px, dy = py + 250; return [x + fx * (dx * co - dy * si), y + fy * (dx * si + dy * co - 250 + bob)]; };
-    Object.assign(o.out, { nearHand: W(nearArm.hand), farHand: W(farArm.hand), neck: W(neck), hip: W(hip) });
+    // face: centre and radius of the carved face panel (head frame scale 1.22, turned by P.head) for the
+    // occlusion and recognisability gates; weapon: grip (= hand), tip and butt for the attachment gate
+    const hr = (p) => { const a = rad(P.head || 0), q = [p[0] * 1.22, p[1] * 1.22]; return [neck[0] + q[0] * Math.cos(a) - q[1] * Math.sin(a), neck[1] + q[0] * Math.sin(a) + q[1] * Math.cos(a)]; };
+    const wp = (p) => { const a = rad(holdAng), q = [p[0] * 0.85, p[1] * 0.85]; return [nearArm.hand[0] + q[0] * Math.cos(a) - q[1] * Math.sin(a), nearArm.hand[1] + q[0] * Math.sin(a) + q[1] * Math.cos(a)]; };
+    const reach = WEAPON_REACH[hold];
+    Object.assign(o.out, { nearHand: W(nearArm.hand), farHand: W(farArm.hand), neck: W(neck), hip: W(hip), face: { c: W(hr([3, -59])), r: 52 * 1.22 * s * H }, scale: s * H,
+      weapon: hold && reach ? { kind: hold, grip: W(nearArm.hand), tip: W(wp([0, reach[0]])), butt: W(wp([0, reach[1]])) } : null });
   }
   const sh = shadow ? `<g transform="translate(9,6)" opacity=".2" filter="url(#blur6)"><g style="filter:brightness(0)">${body}</g></g>` : '';
   const dimmer = dim ? `<g opacity="${dim}">${body}</g>` : '';

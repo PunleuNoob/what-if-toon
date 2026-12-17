@@ -140,6 +140,40 @@ The plan, its seven sections and the measured gates are written to a `.plan.md` 
 Relationships beat body realism: **a correct mechanical connection matters more than a realistic
 body movement**.
 
+The pipeline is fixed: **plan → relationship graph → build → motion gates → graph check → visual
+quality gate → render**. A scene that fails any gate is not rendered.
+
+- **Scene Relationship Graph** (`lantern/graph.mjs`). Before drawing, write the scene as nodes and
+  edges, for example:
+  - *Guan Yu rides the horse*, and *Guan Yu's hands hold the reins*.
+  - *The reins connect to the bit*, and *Guan Yu carries the Green Dragon Crescent Blade*.
+  - *The hooves contact the floor*, and *the horse moves along the road*.
+  - *The willow belongs to the background*, and *the peach trees stand behind the horse*.
+  The builder reads the graph, and every edge is measured on every frame, so the relationships stay
+  the same from the first frame to the last.
+- **Occlusion priority** (`lantern/occlusion.mjs`). Each priority level has a limit on how much of
+  it may be covered, and on what decoration does when it crosses it:
+
+  | Priority | What | May be covered | Decoration that crosses it |
+  |---|---|---|---|
+  | 1 | The main character's face | ≤ 10% | Fades to 12% |
+  | 2 | Their hands and important props | ≤ 30% | Fades to 40% |
+  | 3 | The animal or vehicle in the action | ≤ 60% | Hooves in contact thin the grass over them |
+  | 4 | Supporting characters | ≤ 85% | — |
+  | 5 | Environmental decoration | Anything | — |
+
+  Peach blossoms may pass in front of a horse, but never hide Guan Yu's face in an important shot.
+- **Visual quality gate** (`lantern/quality.mjs`). Before rendering it asks eight questions on every
+  frame, and each is answered by a measurement:
+  1. Are the characters recognizable?
+  2. Are vehicles and mounts connected?
+  3. Do hooves and wheels touch the ground?
+  4. Are weapons attached?
+  5. Is a foreground object hiding the action?
+  6. Are the scales consistent?
+  7. Are there unintended rods?
+  8. Is the composition right for the shot size?
+
 ## Environment (alive, never busy)
 
 - **Petals**: each has its own fall speed, side drift, flutter and size, at three depths. All are
@@ -168,9 +202,28 @@ body movement**.
   (flare, dimming, color shift) and **shadow** (a puppet's shadow growing huge behind it = menace).
 - Puppets may press closer to the screen (sharp, bright) or drift back (softer, larger, dimmer
   shadow); use this for focus and for ghosts, memories and dreams.
-- Transitions: **ink bloom** (dark ink spreads over the screen and clears on the next scene) for
-  scene changes; **lamp blow-out** (screen goes dark, relit) for deaths or time skips;
-  **screen slide** (the next painted backdrop slides in) for journeys.
+- **Horses** (`lantern/mount.mjs`; gates in `node lantern/gates.mjs`):
+  - **Legs.** The walk is a lateral sequence (LH → LF → RH → RF, a quarter stride apart) and the trot
+    lands in diagonal pairs. At least two hooves are on the ground at all times, and stance hooves
+    are planted.
+  - **Speed.** The ground speed is constant with distance.
+  - **Neck.** The neck dips twice per stride, scaled by speed. At rest the horse breathes.
+  - **Tail.** The tail is a 4-segment chain: it follows through behind the stride, streams back with
+    speed, sways in the wind, and swishes now and then at rest.
+  - **Rider.** The rider's torso counter-rotates 60% of the horse's pitch and leans back when braking.
+  - **Bounce.** The withers rise and fall ≤ 3% at a walk and ≤ 5% at a trot: theatrical, never bouncy.
+
+## Transitions (`lantern/transitions.mjs`)
+
+Both scenes keep moving through a transition; nothing freezes.
+
+| Transition | What happens | Use for |
+|---|---|---|
+| **Screen slide** | The painted screen slides sideways behind a carved wooden seam post, and the next place comes in | Journeys, travel between places |
+| **Ink bloom** | A drop of dark ink spreads over the parchment, floods it, and then clears from the centre onto the next scene | Dramatic story turns, omens, a battle begins |
+| **Lantern fade** | The backlight gutters and dims to an ember, whose glow shifts to the next light mood, and the next scene relights from it | Time passing, night falling, deaths, grief, memory |
+
+`reel([{ scene, dur }, { transition: 'slide' | 'ink' | 'lantern', dur }, …])` joins scenes into one clip.
 
 ## Light moods (the color system)
 
@@ -239,6 +292,10 @@ Warriors*, *Total War*), or film/TV costume designs.
 - [ ] Stage mode chosen per sequence: Cinematic (no rods) unless a Theater sequence was planned
 - [ ] No design-preview material in the cut: no plaques, labels, QA marks, enlarged or floating puppets
 - [ ] Every shot has a Scene Intelligence plan; its gates pass (`node lantern/intel.mjs "<shot>"`)
+- [ ] The relationship graph holds on every frame (attachments, contact, depth bands, draw order)
+- [ ] The visual quality gate passes: faces recognizable and ≤ 10% covered, hands and props ≤ 30%,
+      weapons attached, consistent scales, no unintended rods, composition right for the shot size
+- [ ] Transitions match their purpose: slide for journeys, ink for drama, lantern fade for time and emotion
 - [ ] Shot sizes hit their range: wide 25–40%, medium 55–65%, close-up 70% (no tall empty skies in mediums)
 - [ ] Depth layers and parallax read as painted scenery; wind, petals and lamp are alive but never busy
 - [ ] Every moving object passes the motion gates in `motion-physics.md` (causality, connection,

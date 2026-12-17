@@ -57,6 +57,27 @@ Run `node lantern/gates.mjs` for numeric proof over a full eased journey.
 10. **Teams:** every animal of a team plants its own hooves (zero skate) at the shared distance, out of step with its neighbours; the pole/shafts follow the hitched animals only.
 11. **Camera:** tracking has no jerk (≤ 1.2 px/frame² at the frame centre); shot sizes stay in range on hold frames (wide 25–40%, medium 55–65%, close-up 66–74%); the tracked subject never leaves a wide or medium frame.
 
+## Horse animation (gait quality gates)
+
+`node lantern/gates.mjs` also checks each animal's gait at steady speed over three strides:
+
+| Check | Rule | Measured (horse) |
+|---|---|---|
+| Four-leg coordination | Walk: lateral sequence LH → LF → RH → RF, ¼ stride apart. Trot: diagonal pairs land together | Order error 0.000 |
+| Support | At least 2 hooves on the ground at every frame (walk and trot) | Minimum 2 |
+| Hoof contact | Stance hooves are on the floor and planted | 0 skate, 0 off the ground |
+| Bounce (theatrical) | The withers rise and fall ≤ 3% of their height at a walk, ≤ 5% at a trot | 1.9% / 3.7% |
+| Ground speed | The body centre advances with distance | ≤ 0.06 units/frame surge |
+| Rider sync | The rider's head travels no more than the saddle; the torso counter-rotates 60% of the pitch; leans back when braking | Head = saddle |
+
+Secondary motion (never leads the body, never bounces):
+- **Neck.** Dips twice per stride as each forefoot lands, with amplitude scaled by speed. At rest it
+  breathes (±0.8°).
+- **Tail.** A 4-segment chain. A wave travels down it behind the stride (follow-through); it streams
+  back with speed, sways with the wind, and swishes now and then at rest.
+- **Offsets.** In `GAITS`, an offset is a phase lag, so touchdown order is the reverse of the offset
+  order. Always confirm it with the gate.
+
 ## Failure example
 **Reject:** carriage moves right while no horse/puller is visible or previously established, wheels remain static, and pole floats ahead.
 **Accept:** a flat carved horse walks right, harness/shafts connect to the carriage, wheel rotation matches travel, and the whole group follows the stage baseline.

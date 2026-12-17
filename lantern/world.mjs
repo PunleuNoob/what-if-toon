@@ -40,12 +40,13 @@ export const flicker = (t) => 1 + 0.025 * Math.sin(2 * Math.PI * 0.53 * t) + 0.0
 // ---------- Petals ----------
 // Each petal has its own fall speed, side-to-side drift (amplitude, frequency, phase), flutter (spin)
 // and size; the wind carries all of them sideways by ∫wind. Depth: 'far' small and pale, 'near' large.
-export function petals(t, { n = 40, seed = 1, box = [-200, -80, 2120, 920], depth = 'mid', windK = 1, colors = PINKS } = {}) {
+// petalList → the petals as data (layer coords); petals() draws them. yieldAt(shape) → opacity lets a
+// petal fade where it would cover a protected region (occlusion.mjs); shape is { type:'circle', c, r }.
+export function petalList(t, { n = 40, seed = 1, box = [-200, -80, 2120, 920], depth = 'mid', windK = 1, colors = PINKS } = {}) {
   const r = rng(seed * 7919 + (depth === 'far' ? 1 : depth === 'near' ? 2 : 0));
   const [x0, y0, x1, y1] = box, Wd = x1 - x0, Ht = y1 - y0;
   const k = depth === 'far' ? 0.55 : depth === 'near' ? 1.6 : 1;
-  const drift = windInt(t);
-  let s = '';
+  const drift = windInt(t), L = [];
   for (let i = 0; i < n; i++) {
     const v = (24 + 46 * r()) * Math.sqrt(k), size = (5 + 6 * r()) * k, amp = 10 + 40 * r(), f = 0.25 + 0.7 * r(), ph = 6.28 * r();
     const spin = (0.6 + 1.6 * r()) * (r() < 0.5 ? -1 : 1), carry = (55 + 60 * r()) * windK * k, ox = r() * Wd, oy = r() * Ht;
@@ -53,11 +54,15 @@ export function petals(t, { n = 40, seed = 1, box = [-200, -80, 2120, 920], dept
     let x = ox + carry * drift + amp * Math.sin(2 * Math.PI * f * t + ph);
     x = x0 + (((x % Wd) + Wd) % Wd);
     const a = (ph * 57 + spin * 90 * t) % 360, flip = Math.abs(Math.cos(spin * t * 1.7 + ph));   // flutter: the petal turns edge-on
-    const col = colors[i % colors.length];
-    const op = depth === 'far' ? 0.55 : 0.9;
-    s += `<ellipse cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" rx="${size.toFixed(1)}" ry="${(size * (0.25 + 0.4 * flip)).toFixed(1)}" fill="${col}" stroke="${INK}" stroke-width="${depth === 'near' ? 1.4 : 0.8}" stroke-opacity=".5" opacity="${op}" transform="rotate(${a.toFixed(1)},${x.toFixed(1)},${y.toFixed(1)})"/>`;
+    L.push({ x, y, rx: size, ry: size * (0.25 + 0.4 * flip), a, col: colors[i % colors.length], op: depth === 'far' ? 0.55 : 0.9, sw: depth === 'near' ? 1.4 : 0.8 });
   }
-  return s;
+  return L;
+}
+export function petals(t, o = {}) {
+  return petalList(t, o).map((q) => {
+    const op = q.op * (o.yieldAt ? o.yieldAt({ type: 'circle', c: [q.x, q.y], r: q.rx }) : 1);
+    return op < 0.01 ? '' : `<ellipse cx="${q.x.toFixed(1)}" cy="${q.y.toFixed(1)}" rx="${q.rx.toFixed(1)}" ry="${q.ry.toFixed(1)}" fill="${q.col}" stroke="${INK}" stroke-width="${q.sw}" stroke-opacity=".5" opacity="${op.toFixed(3)}" transform="rotate(${q.a.toFixed(1)},${q.x.toFixed(1)},${q.y.toFixed(1)})"/>`;
+  }).join('');
 }
 
 // ---------- Soft shadows ----------
@@ -103,19 +108,31 @@ export function backdrop(mood = 'amber', { strip = 900, lampX = 960, lampY = 300
   return layers;
 }
 // Foreground: dark, sharp stones and grass in front of the puppets (p = 1.3), low on the frame.
-export function foreground(mood = 'amber', { strip = 900, t = 0, span = [-2400, 7600], seed = 5, every = 520 } = {}) {
-  const m = MOODS[mood], r = rng(seed), dark = shadeHex(m.under, 1.2);
-  let s = '';
+// foregroundItems → clumps as data: occluder shapes (layer coords) for the occlusion gate; foreground()
+// draws them, each clump fading by yieldAt(shape) where it would hide a protected region.
+export function foregroundItems(mood = 'amber', { strip = 900, t = 0, span = [-2400, 7600], seed = 5, every = 520 } = {}) {
+  const m = MOODS[mood], r = rng(seed), dark = shadeHex(m.under, 1.2), items = [];
   for (let x = span[0]; x < span[1]; x += every * (0.6 + 0.8 * r())) {
     const y = strip + 60, w = 70 + 90 * r(), kind = r();
-    if (kind < 0.45) s += `<path d="M ${x - w},${y + 40} C ${x - w},${y - 30} ${x - w * 0.3},${y - 46} ${x},${y - 40} C ${x + w * 0.5},${y - 52} ${x + w},${y - 10} ${x + w},${y + 40} Z" fill="${dark}" stroke="${INK}" stroke-width="3"/>`;   // stone
+    let s = '', top = y + 40;
+    if (kind < 0.45) { s += `<path d="M ${x - w},${y + 40} C ${x - w},${y - 30} ${x - w * 0.3},${y - 46} ${x},${y - 40} C ${x + w * 0.5},${y - 52} ${x + w},${y - 10} ${x + w},${y + 40} Z" fill="${dark}" stroke="${INK}" stroke-width="3"/>`; top = y - 46; }   // stone
     const sw = 10 * wind(t + x * 0.0007) + 3 * Math.sin(1.7 * t + x);   // the grass bends with the gusts
+    let gx0 = Infinity, gx1 = -Infinity, gTop = y + 40;
     for (let j = 0; j < 9; j++) {
       const bx = x - w * 0.7 + j * (w * 0.18) + 8 * r(), h = 34 + 46 * r(), lean = (r() - 0.5) * 30 + sw;
       s += `<path d="M ${bx - 7},${y + 40} C ${bx - 4},${y - h * 0.4} ${bx + lean * 0.5},${y - h * 0.8} ${bx + lean},${y - h} C ${bx + lean * 0.3 + 3},${y - h * 0.6} ${bx + 4},${y - h * 0.2} ${bx + 7},${y + 40} Z" fill="${dark}" stroke="${INK}" stroke-width="1.5"/>`;
+      gx0 = Math.min(gx0, bx - 7, bx + lean); gx1 = Math.max(gx1, bx + 7, bx + lean); gTop = Math.min(gTop, y - h);
     }
+    const shapes = [{ type: 'box', x0: gx0, y0: gTop, x1: gx1, y1: y + 40, density: 0.5 }];   // grass: blades cover about half
+    if (kind < 0.45) shapes.push({ type: 'ellipse', c: [x, y], rx: w, ry: 48, density: 1 });
+    items.push({ svg: s, shapes, box: { type: 'box', x0: Math.min(gx0, x - w), y0: Math.min(gTop, top), x1: Math.max(gx1, x + w), y1: y + 40 } });
   }
-  return [{ p: 1.3, svg: s }];
+  return items;
+}
+export function foreground(mood = 'amber', o = {}) {
+  const items = foregroundItems(mood, o);
+  const s = items.map((it) => { const op = o.yieldAt ? o.yieldAt(it.box) : 1; it.op = op; return op < 0.01 ? '' : op < 0.999 ? `<g opacity="${op.toFixed(3)}">${it.svg}</g>` : it.svg; }).join('');
+  return [{ p: 1.3, svg: s, items }];
 }
 
 // ---------- Camera ----------

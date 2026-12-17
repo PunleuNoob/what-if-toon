@@ -20,8 +20,11 @@ import { mkdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { CAST, INK, GOLD, panel, band, rivet } from './lantern.mjs';
 import { horse, carriage, RIDE, ANIMALS, CART_TYPES } from './mount.mjs';
-import { blossomTree, willowTree, pineTree } from './trees.mjs';
-import { frame, backdrop, foreground, petals, wind, sway, castShadow, shotCam, framed, camBlend, track, smoothstep, SHOTS, toScreen } from './world.mjs';
+import { blossomTree, willowTree, pineTree, blossom } from './trees.mjs';
+import { frame, backdrop, foreground, petals, petalList, wind, sway, castShadow, shotCam, framed, camBlend, track, smoothstep, SHOTS, toScreen } from './world.mjs';
+import { sceneGraph, checkGraph, graphMarkdown, LAYERS } from './graph.mjs';
+import { yieldOpacity, coverage } from './occlusion.mjs';
+import { qualityGate, qualityMarkdown } from './quality.mjs';
 
 // ---------- Lexicon ----------
 const VERBS = {
@@ -131,6 +134,7 @@ export function planScene(text, o = {}) {
     { gate: 'subject in frame', limit: 0, unit: 'frames out', why: 'the tracked subject never leaves the frame' },
   ];
   plan.flags = { riding, carting, walking, fast, arrives };
+  plan.graph = sceneGraph(plan);   // the Scene Relationship Graph: built before anything is drawn
   return plan;
 }
 
@@ -149,38 +153,74 @@ export function gardenGate(x, y, s = 1) {
 }
 
 // ---------- Build ----------
+// The builder reads the relationship graph: riders and their horses, held weapons, and the depth band
+// of every set piece come from G.nodes / G.edges, never from ad-hoc choices here. Every draw is registered
+// as { id, p } so checkGraph() can prove the bands and the behind/in-front order on every frame.
 const ROLE_POSE = (armed, headTurn = 0) => ({ ...RIDE, head: RIDE.head + headTurn, arms: armed ? [34, 52, 30, 64] : RIDE.arms });
-export function buildScene(plan, { s = 0.42, ground = 900, v = 205, cruise = 6.0, brake = 1.6, dur = 12.0, x0 = 120 } = {}) {
-  const P = plan, lead = P.characters[0], C = CAST[lead.key];
-  const stopX = x0 + v * cruise + (v * brake) / 2;                                // world x where the lead horse stops
-  const gateX = stopX + 330;                                         // the garden starts just ahead of the horse's nose
+const zAt = (cam, p) => 1 + (cam.z - 1) * p;
+// a layer-space shape → screen space (occlusion.mjs shapes)
+export function shapeToScreen(cam, s, p = 1) {
+  const z = zAt(cam, p), T = (q) => toScreen(cam, q, p);
+  switch (s.type) {
+    case 'circle': return { ...s, c: T(s.c), r: s.r * z };
+    case 'ellipse': return { ...s, c: T(s.c), rx: s.rx * z, ry: s.ry * z };
+    case 'box': { const a = T([s.x0, s.y0]), b = T([s.x1, s.y1]); return { ...s, x0: a[0], y0: a[1], x1: b[0], y1: b[1] }; }
+    case 'seg': return { ...s, a: T(s.a), b: T(s.b), w: s.w * z };
+  }
+}
+export function buildScene(plan, { s = 0.42, ground = 900, v = 205, cruise = 6.0, brake = 1.6, dur = 12.0, x0 = 120, nearN = 12, branchAt = null } = {}) {
+  const P = plan, G = P.graph, lead = P.characters[0], C = CAST[lead.key];
+  const band = (id) => LAYERS[G.byId[id].layer];                                   // depth band from the graph
+  const stopX = x0 + v * cruise + (v * brake) / 2;                                 // world x where the lead horse stops
+  const gateX = stopX + 330;                                                       // the garden starts just ahead of the horse's nose
   // distance (world px) of the lead: enters at speed, cruises, brakes smoothly to a stop
   const D = (t) => (t <= 0 ? v * t : t < cruise ? v * t : t < cruise + brake ? v * cruise + v * brake * (((u) => u - u ** 3 + u ** 4 / 2)((t - cruise) / brake)) : stopX - x0);
   const speed = (t) => (t < cruise ? v : t < cruise + brake ? v * (1 - smoothstep((t - cruise) / brake)) : 0);
-  const riders = P.characters.filter((c) => c.role === 'rider');
-  const mover = (ch, i) => ({ ch, c: CAST[ch.key], coat: STEEDS[ch.key] || 'chestnut', dx: -i * 460, dt: i * 0.25 });
-  const M = riders.map(mover);
+  const accel = (t) => (speed(t + 0.05) - speed(t - 0.05)) / 0.1;
+  // riders and what they carry, from the graph
+  const riders = G.edges.filter((e) => e.rel === 'rides').map((e, i) => {
+    const ch = P.characters.find((c) => c.key === e.a), carry = G.edges.find((x) => x.rel === 'carries' && x.a === ch.key);
+    return { ch, hid: e.b, c: CAST[ch.key], coat: STEEDS[ch.key] || 'chestnut', dx: -i * 460, dt: i * 0.25, hold: carry ? carry.b.split(':')[0] : null };
+  });
   const K = ANIMALS.horse.K;
-  const horseAt = (m, t, out = null) => {
-    const tt = t - m.dt, d = D(tt);
+  const memo = new Map();
+  const horseAt = (m, t) => {
+    const key = m.hid + '@' + t.toFixed(5);
+    if (memo.has(key)) return memo.get(key);
+    if (memo.size > 4000) memo.clear();
+    const tt = t - m.dt, d = D(tt), o = {};
     const headTurn = -8 * smoothstep((t - 7.2) / 1.4);
-    return horse(m.coat, { x: x0 + m.dx, y: ground, s, dist: d / s, liftK: Math.min(1, speed(tt) / v), rider: m.c, riderPose: ROLE_POSE(m.ch.armed, m.ch.lead ? headTurn : 0), riderOpts: { hold: m.ch.armed ? m.c.weapon : null }, out });
+    const svg = horse(m.coat, { x: x0 + m.dx, y: ground, s, dist: d / s, liftK: Math.min(1, speed(tt) / v), t, wind: wind(t), accel: accel(tt), rider: m.c, riderPose: ROLE_POSE(!!m.hold, m.ch.lead ? headTurn : 0), riderOpts: { hold: m.hold }, out: o });
+    // everything the gates need, in world px
+    const W = (p) => [x0 + m.dx + s * K * p[0], ground + s * K * p[1]], Bf = o.frame.B, r = o.anchors.rider, u = s * K;
+    const ent = {
+      hip: W(r.hip), saddleSeat: W(r.saddleSeat), hands: r.rawHands.map((h) => W(Bf(h))), nearHand: W(r.nearHandW), bit: W(r.bitW),
+      reins: r.reins.map((rn) => ({ a: W(Bf(rn.a)), b: W(Bf(rn.b)), L: rn.L * u, d: rn.d * u })),
+      face: { c: W(r.face.c), r: r.face.r * u }, weapon: r.weapon && { kind: r.weapon.kind, grip: W(r.weapon.grip), tip: W(r.weapon.tip), butt: W(r.weapon.butt) },
+      scale: { measured: Math.hypot(...[0, 1].map((k) => W(r.hip)[k] - W(r.neck)[k])) / 250, expected: s * (m.c.height || 1) }, neck: W(r.neck),
+    };
+    const A = o.A, piv = [W(o.frame.B(A.front.pivot)), W(o.frame.B(A.hind.pivot))];
+    const hEnt = {
+      hooves: Object.fromEntries(Object.entries(o.anchors.hooves).map(([k, f]) => [k, { p: W([f.p[0], f.p[1] + A.fet]), stance: f.stance }])),
+      x: W(o.frame.B([-6, -267]))[0], plannedX: x0 + m.dx + d + u * -6, body: { c: W(o.anchors.body.c), rx: o.anchors.body.rx * u, ry: o.anchors.body.ry * u },
+      scale: { measured: Math.hypot(piv[0][0] - piv[1][0], piv[0][1] - piv[1][1]) / Math.hypot(A.front.pivot[0] - A.hind.pivot[0], A.front.pivot[1] - A.hind.pivot[1]) / K, expected: s },
+    };
+    const res = { svg, o, ent, hEnt };
+    memo.set(key, res);
+    return res;
   };
+  const M = riders;
   // subject geometry in world px, from the rig's own anchors (never guessed)
-  const W = (m, p) => [x0 + m.dx + s * K * p[0], ground + s * K * p[1]];
   const subject = (t) => {
-    const o = {}; horseAt(M[0], t, o);
-    const H = C.height || 1, neck = W(M[0], o.anchors.rider.neck), top = neck[1] - 150 * s * H;
-    const body = W(M[0], o.frame.B([20, -260]));
-    return { x: body[0], top, ground, rider: { x: neck[0], top, ground: top + 640 * s * H }, o };
+    const { ent } = horseAt(M[0], t), H = C.height || 1, top = ent.neck[1] - 150 * s * H;
+    return { x: horseAt(M[0], t).hEnt.body.c[0], top, ground, rider: { x: ent.neck[0], top, ground: top + 640 * s * H } };
   };
   // camera: each shot is computed live on the tracked subject; transitions blend in log-zoom
-  const lead_ = 220;                                                             // the subject looks into open frame
   const camFor = (size, t) => {
     const sj = subject(t), tx = track((tt) => subject(tt).x, t, { lag: 0.8, n: 10 });
     if (size === 'close') { const r = sj.rider, ty = track((tt) => subject(tt).rider.top, t, { lag: 0.8, n: 10 }); return shotCam('close', { x: track((tt) => subject(tt).rider.x, t, { lag: 0.8, n: 10 }), top: ty, ground: ty + (r.ground - r.top) }, { lead: 120 }); }
     const ty = track((tt) => subject(tt).top, t, { lag: 0.8, n: 10 });           // the rider's bob never shakes the camera
-    return shotCam(size, { x: tx, top: ty, ground: sj.ground }, { lead: lead_ });
+    return shotCam(size, { x: tx, top: ty, ground: sj.ground }, { lead: 220 });
   };
   const cam = (t) => {
     const S = P.camera;
@@ -194,33 +234,93 @@ export function buildScene(plan, { s = 0.42, ground = 900, v = 205, cruise = 6.0
     }
     return { ...camFor(S[S.length - 1].size, t), size: S[S.length - 1].size, hold: true };
   };
-  const mood = P.environment.mood;
-  const render = (t) => {
-    const cm = cam(t);
-    const layers = backdrop(mood, { strip: ground, lampX: 1150, lampY: 250, t });
-    let world = '';
-    // the road behind: willow and pines; the destination: gate, peach trees, petals
-    // roadside trees stand a little behind the riders (p .85): smaller, softer, they slide by slower
-    const road = `<g opacity=".9">${castShadow(willowTree(x0 + 260, ground - 40, 0.62, false, 3, { t, wind: wind(t) }), x0 + 260, cm.fx)}${castShadow(sway(pineTree(x0 + 1240, ground - 40, 0.55, true, 5, { t }), x0 + 1240, ground - 40, t, 0.6), x0 + 1240, cm.fx)}</g>`;
-    layers.push({ p: 0.85, svg: road });
-    if (P.environment.set === 'peachGarden') {
-      world += castShadow(gardenGate(gateX, ground, 0.9), gateX, cm.fx);
-      [[gateX + 640, 1.0, false, 11, 'round'], [gateX + 1180, 1.1, true, 13, 'wide'], [gateX + 1760, 0.9, false, 17, 'tall']].forEach(([tx, k, f, sd, form]) => {
-        world += castShadow(sway(blossomTree(tx, ground, k, f, sd, { form }), tx, ground, t, 0.5), tx, cm.fx);
-      });
-      world += petals(t, { n: 46, seed: 4, box: [gateX - 1100, -260, gateX + 1900, ground], depth: 'mid' });
+  // protected regions (screen px) for the occlusion resolver: the lead's face (1), hands and weapon (2)
+  const protect = (cm, E) => {
+    const L = [];
+    for (const m of M) {
+      const e = E[m.ch.key], pri = (id) => G.byId[id].priority;
+      L.push({ drawId: m.hid, id: `${m.ch.key}.face`, pri: pri(`${m.ch.key}.face`), shape: shapeToScreen(cm, { type: 'circle', ...e.face }) });
+      e.hands.forEach((h, j) => L.push({ drawId: m.hid, id: `${m.ch.key}.hands`, pri: pri(`${m.ch.key}.hands`), shape: shapeToScreen(cm, { type: 'circle', c: h, r: e.face.r * 0.5 }) }));
+      if (e.weapon) { const wid = `${e.weapon.kind}:${m.ch.key}`; L.push({ drawId: m.hid, id: wid, pri: pri(wid), shape: shapeToScreen(cm, { type: 'seg', a: e.weapon.grip, b: e.weapon.tip, w: e.face.r * 0.5 }) }); }
+      const h = E[m.hid];
+      L.push({ drawId: m.hid, id: m.hid, pri: pri(m.hid), shape: shapeToScreen(cm, { type: 'ellipse', ...h.body }) });
+      Object.values(h.hooves).forEach((f) => L.push({ drawId: m.hid, id: `${m.hid}.hooves`, pri: pri(m.hid), floor: 0.35, shape: shapeToScreen(cm, { type: 'circle', c: [f.p[0], f.p[1] - 12 * s * K], r: 16 * s * K }) }));
     }
-    M.slice().reverse().forEach((m) => { world += horseAt(m, t); });
-    layers.push({ p: 1, svg: world });
-    if (P.environment.set === 'peachGarden') {
-      layers.push({ p: 0.62, svg: petals(t, { n: 30, seed: 9, box: [gateX - 900, -200, gateX + 1700, ground - 120], depth: 'far' }) });
-      layers.push({ p: 1.3, svg: petals(t, { n: 12, seed: 2, box: [gateX - 1300, -300, gateX + 1300, ground + 100], depth: 'near' }) });
-    }
-    layers.push(...foreground(mood, { strip: ground, t, every: 640 }));
-    return frame({ mood, cam: cm, layers });
+    return L;
   };
-  const probe = (t) => { const sj = subject(t); return { t, cam: cam(t), subject: sj, frame: sj.o.frame, anchors: sj.o.anchors }; };
-  return { dur, render, probe, cam, subject, D, gateX, stopX, s };
+  const mood = P.environment.mood, garden = P.environment.set === 'peachGarden';
+  // near branch: designed in screen px for the camera at branchAt, carried into its layer's coordinates
+  let nearBranch = null;
+  if (branchAt != null) {
+    if (!G.byId['branch:near']) { const nd = { id: 'branch:near', kind: 'tree', label: 'peach branch in the foreground', priority: 5, layer: 'foreground' }; G.nodes.push(nd); G.byId[nd.id] = nd; }
+    const pb = LAYERS.foreground, c0 = cam(branchAt), zp = zAt(c0, pb), f = [960 + (c0.fx - 960) * pb, 540 + (c0.fy - 540) * pb];
+    const L = ([x, y]) => [f[0] + (x - 960) / zp, f[1] + (y - 540) / zp];
+    const root = [-120, -80], tipS = [1300, 330], R = (u, rr) => [root[0] + (tipS[0] - root[0]) * u, root[1] + (tipS[1] - root[1]) * u + 120 * Math.sin(Math.PI * u) + rr];
+    const clusters = [[0.32, -10, 80], [0.45, 30, 105], [0.56, -30, 95], [0.66, 20, 110], [0.77, -10, 100], [0.88, 25, 90], [0.97, 0, 75]];
+    nearBranch = (t, p, yieldAt) => {
+      const a = 2.2 * wind(t) + 0.8 * Math.sin(0.9 * t), rootL = L(root);
+      const rotP = (q) => { const c = Math.cos((a * Math.PI) / 180), sn = Math.sin((a * Math.PI) / 180), d = [q[0] - rootL[0], q[1] - rootL[1]]; return [rootL[0] + d[0] * c - d[1] * sn, rootL[1] + d[0] * sn + d[1] * c]; };
+      // the limb in 12 pieces: each is an occluder and yields on its own where it crosses the face
+      const pts = [...Array(13)].map((_, i) => rotP(L(R(i / 12, 0)))), shapes = [];
+      let svg = '';
+      for (let i = 0; i < 12; i++) {
+        const sh = { type: 'seg', a: pts[i], b: pts[i + 1], w: 26 / zp }, op = yieldAt(sh), d = `M ${pts[i][0].toFixed(2)},${pts[i][1].toFixed(2)} L ${pts[i + 1][0].toFixed(2)},${pts[i + 1][1].toFixed(2)}`;
+        shapes.push({ ...sh, op });
+        svg += `<g opacity="${op.toFixed(3)}"><path d="${d}" stroke="${INK}" stroke-width="${(26 / zp).toFixed(2)}" stroke-linecap="round"/><path d="${d}" stroke="#5A3A22" stroke-width="${(18 / zp).toFixed(2)}" stroke-linecap="round"/></g>`;
+      }
+      clusters.forEach(([u, dy, r], i) => {
+        const c = rotP(L(R(u, dy))), rl = r / zp, sh = { type: 'circle', c, r: rl }, op = yieldAt(sh);
+        shapes.push({ ...sh, op });
+        let g = `<circle cx="${c[0].toFixed(2)}" cy="${c[1].toFixed(2)}" r="${rl.toFixed(2)}" fill="#F1C3CC" stroke="${INK}" stroke-width="${(5 / zp).toFixed(2)}"/>`;
+        for (let k = 0; k < 6; k++) { const an = k * 1.05 + i, rr = rl * (k ? 0.55 : 0); g += `<g transform="translate(${(c[0] + rr * Math.cos(an)).toFixed(2)},${(c[1] + rr * Math.sin(an)).toFixed(2)}) scale(${(1 / zp).toFixed(4)})">${blossom(0, 0, 26, k + i, 20 * k)}</g>`; }
+        svg += op < 0.999 ? `<g opacity="${op.toFixed(3)}">${g}</g>` : g;
+      });
+      return { svg, shapes };
+    };
+  }
+  // one frame: draws (registered), screen-space occluders and protected regions, entity facts
+  const frameData = (t, { resolve = true } = {}) => {
+    const cm = cam(t), E = {}, out = [];
+    for (const m of M) { const h = horseAt(m, t); E[m.ch.key] = h.ent; E[m.hid] = h.hEnt; }
+    const prot = protect(cm, E);
+    const yieldIn = (p) => (shape) => (resolve ? yieldOpacity(shapeToScreen(cm, shape, p), prot) : 1);
+    const put = (id, p, svg, occ = []) => out.push({ id, p, svg, occ });
+    backdrop(mood, { strip: ground, lampX: 1150, lampY: 250, t }).forEach((L, i) => put(`backdrop${i}`, L.p, L.svg));
+    // the road behind: willow and pines stand a little behind the riders (their band from the graph)
+    put('tree:willow', band('tree:willow'), `<g opacity=".9">${castShadow(willowTree(x0 + 260, ground - 40, 0.62, false, 3, { t, wind: wind(t) }), x0 + 260, cm.fx)}</g>`);
+    put('tree:pine', band('tree:pine'), `<g opacity=".9">${castShadow(sway(pineTree(x0 + 1240, ground - 40, 0.55, true, 5, { t }), x0 + 1240, ground - 40, t, 0.6), x0 + 1240, cm.fx)}</g>`);
+    if (garden) {
+      put('gate', band('gate'), castShadow(gardenGate(gateX, ground, 0.9), gateX, cm.fx));
+      [[gateX + 640, 1.0, false, 11, 'round'], [gateX + 1180, 1.1, true, 13, 'wide'], [gateX + 1760, 0.9, false, 17, 'tall']].forEach(([tx, k, f, sd, form], i) => {
+        put(`tree:peach${i + 1}`, band(`tree:peach${i + 1}`), castShadow(sway(blossomTree(tx, ground, k, f, sd, { form }), tx, ground, t, 0.5), tx, cm.fx));
+      });
+      const pm = band('petals:mid');
+      put('petals:mid', pm, petals(t, { n: 46, seed: 4, box: [gateX - 1100, -260, gateX + 1900, ground], depth: 'mid' }));
+    }
+    M.slice().reverse().forEach((m) => put(m.hid, 1, horseAt(m, t).svg));
+    if (garden) {
+      const pf = band('petals:far'), pn = band('petals:near');
+      put('petals:far', pf, petals(t, { n: 30, seed: 9, box: [gateX - 900, -200, gateX + 1700, ground - 120], depth: 'far' }));
+      const nearOpts = { n: nearN, seed: 2, box: [gateX - 1300, -300, gateX + 1300, ground + 100], depth: 'near' };
+      const yN = yieldIn(pn);
+      put('petals:near', pn, petals(t, { ...nearOpts, yieldAt: yN }), petalList(t, nearOpts).map((q) => { const sh = { type: 'circle', c: [q.x, q.y], r: q.rx }; return { ...shapeToScreen(cm, sh, pn), op: q.op * yN(sh) }; }));
+    }
+    if (branchAt != null) {   // stress test: a blossoming peach branch hanging in the foreground band across the shot
+      const pb = band('branch:near'), q = nearBranch(t, pb, yieldIn(pb));
+      put('branch:near', pb, q.svg, q.shapes.map((sh) => ({ ...shapeToScreen(cm, sh, pb), op: sh.op })));
+    }
+    const fg = foreground(mood, { strip: ground, t, every: 640, yieldAt: yieldIn(band('foreground')) })[0];
+    put('foreground', band('foreground'), fg.svg, fg.items.flatMap((it) => it.shapes.map((sh) => ({ ...shapeToScreen(cm, sh, fg.p), op: it.op }))));
+    return { t, cam: cm, out, E, prot };
+  };
+  const render = (t, o = {}) => frame({ mood, cam: cam(t), layers: frameData(t, o).out.map((d) => ({ p: d.p, svg: d.svg })) });
+  // facts for the graph and quality gates: draw order as the frame composes it (stable sort by band)
+  const facts = (t, o = {}) => {
+    const fd = frameData(t, o), ordered = fd.out.map((d, i) => ({ ...d, i })).sort((a, b) => a.p - b.p || a.i - b.i);
+    return { t, cam: fd.cam, ground, ents: fd.E, prot: fd.prot, drawn: ordered.map((d) => ({ id: d.id, p: d.p, occ: d.occ })), svg: () => frame({ mood, cam: fd.cam, layers: fd.out.map((d) => ({ p: d.p, svg: d.svg })) }) };
+  };
+  const probe = (t) => { const sj = subject(t), h = horseAt(M[0], t); return { t, cam: cam(t), subject: sj, frame: h.o.frame, anchors: h.o.anchors }; };
+  return { dur, render, facts, probe, cam, subject, D, gateX, stopX, s };
 }
 
 // ---------- Validate ----------
@@ -272,7 +372,7 @@ export function validateScene(plan, B, { fps = 30 } = {}) {
 }
 
 // ---------- Report ----------
-export function planMarkdown(P, results = null) {
+export function planMarkdown(P, results = null, graphResults = null, quality = null) {
   const L = [];
   L.push(`# Scene plan: "${P.scene}"`, '', '*Generated by lantern/intel.mjs (Scene Intelligence). Every motion below is derived from these rules, then measured.*', '');
   L.push('## 1. Characters', '', '| Character | Role | Notes |', '|---|---|---|');
@@ -281,6 +381,7 @@ export function planMarkdown(P, results = null) {
   P.objects.forEach((o) => L.push(`| ${o.id} | ${o.kind}${o.coat ? ' (' + o.coat + ')' : ''}${o.type ? ' (' + o.type + ')' : ''} | ${o.why} |`));
   L.push('', '## 3. Relationships', '', '| A | Relation | B | Joint / constraint |', '|---|---|---|---|');
   P.relationships.forEach((r) => L.push(`| ${r.a} | ${r.rel} | ${r.b} | ${r.joint} |`));
+  L.push('', '### Scene Relationship Graph', '', 'Built before drawing. The builder reads it, and every edge is measured on every frame.', '', graphMarkdown(P.graph, graphResults));
   L.push('', '## 4. Physics (cause → effect)', '');
   P.physics.forEach((p) => L.push(`- ${p}`));
   L.push('', '## 5. Camera', '', '| Shot | Time (s) | Tracks | Why |', '|---|---|---|---|');
@@ -295,6 +396,7 @@ export function planMarkdown(P, results = null) {
   L.push(`- Wind: ${E.wind}; lamp: ${E.lamp}; shadows: ${E.shadows}`);
   L.push('', '## 7. Validation', '', '| Gate | Limit | Measured | Result | Why |', '|---|---|---|---|---|');
   (results || P.validation).forEach((g) => L.push(`| ${g.gate} | ${g.limit} ${typeof g.limit === 'number' ? g.unit : ''} | ${results ? g.value : '–'} | ${results ? (g.pass ? 'PASS' : '**FAIL**') : 'pending'} | ${g.why} |`));
+  if (quality) L.push('', '## 8. Visual quality gate (before rendering)', '', qualityMarkdown(quality), '', quality.every((g) => g.pass) ? 'All eight checks pass: cleared to render.' : '**Not cleared to render.**');
   return L.join('\n') + '\n';
 }
 
@@ -305,11 +407,31 @@ if (import.meta.url === `file://${process.argv[1]}`) {
   const out = opt('--out', 'lantern/samples/intel');
   mkdirSync(out, { recursive: true });
   const slug = text.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+  // plan → relationship graph → build → motion gates → graph check → visual quality gate → render
   const plan = planScene(text), built = buildScene(plan), results = validateScene(plan, built);
-  writeFileSync(join(out, `${slug}.plan.md`), planMarkdown(plan, results));
-  for (const r of results) console.log(`${r.pass ? 'PASS' : 'FAIL'}  ${r.gate.padEnd(24)} ${r.value}`);
+  const graphResults = checkGraph(plan.graph, built), quality = qualityGate(plan, built, graphResults);
+  writeFileSync(join(out, `${slug}.plan.md`), planMarkdown(plan, results, graphResults, quality));
+  console.log('Motion gates'); for (const r of results) console.log(`  ${r.pass ? 'PASS' : 'FAIL'}  ${r.gate.padEnd(24)} ${r.value}`);
+  console.log('Relationship graph'); for (const r of graphResults) console.log(`  ${r.pass ? 'PASS' : 'FAIL'}  ${(r.a + ' ' + r.rel + ' ' + r.b).padEnd(52)} ${r.value} ${r.unit}`);
+  console.log('Visual quality gate'); for (const g of quality) console.log(`  ${g.pass ? 'PASS' : 'FAIL'}  ${g.q.padEnd(50)} ${g.value}`);
+  const cleared = [...results, ...graphResults, ...quality].every((r) => r.pass);
+  // --occlusion t : stress test of the priority system: a storm of near petals, drawn raw vs resolved
+  if (opt('--occlusion')) {
+    const t = +opt('--occlusion'), Bx = buildScene(plan, { branchAt: t });
+    const cov = (resolve) => { const F = Bx.facts(t, { resolve }), at = F.drawn.findIndex((d) => d.id === plan.characters[0].mount), occ = F.drawn.slice(at + 1).flatMap((d) => d.occ);
+      return Object.fromEntries(['face', 'hands'].map((k) => [k, Math.max(...F.prot.filter((p) => p.id.endsWith('.' + k)).map((p) => coverage(p.shape, occ)))])); };
+    const [raw, res] = [cov(false), cov(true)], pct = (x) => (x * 100).toFixed(0) + '%';
+    const half = (svg, label) => `<svg x="0" y="0" width="1920" height="1080" viewBox="0 0 1920 1080">${svg.replace(/^<svg[^>]*>/, '').replace(/<\/svg>$/, '')}<rect x="40" y="40" width="760" height="86" fill="#2B1A0E" stroke="#C9A24A" stroke-width="3"/><text x="64" y="98" font-family="'Cormorant Garamond', serif" font-weight="600" font-size="44" fill="#F2E19F">${label}</text></svg>`;
+    const pair = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 3880 1080" width="3880" height="1080"><rect width="3880" height="1080" fill="#140C06"/>${half(Bx.render(t, { resolve: false }).replace(/\bid="([^"]+)"/g, 'id="r$1"').replace(/url\(#([^)]+)\)/g, 'url(#r$1)').replace(/href="#([^"]+)"/g, 'href="#r$1"'), `Raw: face ${pct(raw.face)}, hands ${pct(raw.hands)} hidden`)}<g transform="translate(1960,0)">${half(Bx.render(t), `Priority: face ${pct(res.face)}, hands ${pct(res.hands)}`)}</g></svg>`;
+    const f = join(out, `${slug}-occlusion-t${t}.png`);
+    const { renderStill: rs } = await import('./clip.mjs');
+    console.log('occlusion test', JSON.stringify({ raw, resolved: res }), await rs(pair, f, { width: 3880 }));
+  }
   const { renderClip, renderStill } = await import('./clip.mjs');
   for (const st of (opt('--still', '') || '').split(',').filter(Boolean)) console.log(await renderStill(built.render(+st), join(out, `${slug}-t${st}.png`)));
-  if (args.includes('--render')) console.log(await renderClip(built.render, built.dur, join(out, `${slug}.mp4`)));
-  if (results.some((r) => !r.pass)) process.exitCode = 1;
+  if (args.includes('--render')) {
+    if (cleared || args.includes('--force')) console.log(await renderClip(built.render, built.dur, join(out, `${slug}.mp4`)));
+    else console.log('Not rendered: the scene failed a gate (fix it, or pass --force to render anyway).');
+  }
+  if (!cleared) process.exitCode = 1;
 }
