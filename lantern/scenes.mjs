@@ -1,7 +1,8 @@
-import { blossomTree, willowTree } from './trees.mjs';
+import { blossomTree, willowTree, pineTree } from './trees.mjs';
+import { frame, backdrop, foreground, petals, wind, sway, castShadow, track } from './world.mjs';
 // Style-test frames for the Lantern puppet cast. Each scene is a function of time t (seconds).
 import { horse, carriage, HORSE_GAITS } from './mount.mjs';
-import { walkPose, walkDistance, GAITS, blendPose, rodEase, CAST, EXTRAS, puppet, stage, svg, altar, throne, pillar, banner, campfire, caption, nameCard, actCard, petals, defs, MOODS, INK, GOLD } from './lantern.mjs';
+import { walkPose, walkDistance, GAITS, blendPose, rodEase, CAST, EXTRAS, puppet, stage, svg, altar, throne, pillar, banner, campfire, caption, nameCard, actCard, defs, MOODS, INK, GOLD } from './lantern.mjs';
 const { liuBei, guanYu, zhangFei, zhangJue, emperorLing, zhangRang, caoCao, luZhi } = CAST;
 
 export const OATH_DUR = 4.5;
@@ -9,11 +10,11 @@ export function oath(t = OATH_DUR) {
   // bow to the altar, then rise and raise hands/cup one after another (rod lag), slow push-in
   const p = (d) => { const k1 = rodEase((t - d) / 0.9); const k2 = rodEase((t - d - 1.2) / 0.9); return t < d + 1.2 ? blendPose('stand', 'bow', k1) : blendPose('bow', 'oath', k2); };
   const pc = (d) => { const k1 = rodEase((t - d) / 0.9); const k2 = rodEase((t - d - 1.2) / 0.9); return t < d + 1.2 ? blendPose('stand', 'bow', k1) : blendPose('bow', 'cup', k2); };
-  let b = stage('oath', { lampX: 960, lampY: 260 }) + blossomTree(300, 900, 1.0) + blossomTree(1700, 900, 0.9, true, 11) + altar(1360, 900, 1.1);
+  let b = stage('oath', { lampX: 960, lampY: 260, t }) + castShadow(sway(blossomTree(300, 900, 1.0), 300, 900, t, 0.4), 300, 960) + castShadow(sway(blossomTree(1700, 900, 0.9, true, 11), 1700, 900, t, 0.4), 1700, 960) + castShadow(altar(1360, 900, 1.1), 1360, 960);
   b += puppet(zhangFei, { x: 440, y: 900 + Math.sin(t * 2.1) * 2, s: 0.9, pose: p(0.5), hold: null });
   b += puppet(guanYu, { x: 760, y: 900 + Math.sin(t * 2.1 + 1) * 2, s: 0.9, pose: p(0.35), hold: null });
   b += puppet(liuBei, { x: 1080, y: 900 + Math.sin(t * 2.1 + 2) * 2, s: 0.9, pose: pc(0.2), hold: 'cup' });
-  b += petals(t, 50);
+  b += petals(t, { n: 34, seed: 3, depth: 'far' }) + petals(t, { n: 30, seed: 5 }) + petals(t, { n: 8, seed: 8, depth: 'near' });
   const z = 1.22 + 0.1 * Math.min(1, t / OATH_DUR);
   return svg(b, 'oath', { z, cx: 800, cy: 500 }, t > 2.2 ? caption('“Not born on the same day, we will die on the same day.”', 'oath', { op: Math.min(1, (t - 2.2) / 0.16) }) : '');
 }
@@ -69,13 +70,13 @@ export function walk(t = WALK_DUR, { debug = false, raw = false } = {}) {
   return svg(b + marks, 'amber', { z: 1, cx: 960, cy: 540 });
 }
 
-// Road test (horse rig). Motion contract (motion-physics.md):
-//  - horse 'chestnut' + rider Guan Yu: driver = the horse's own gait; rider parented to the saddle;
-//    reins: far hand → bit; glaive parented to the near hand.
-//  - horse 'dark' + official carriage + Lu Zhi: driver = the horse; carriage solved from the yoke
-//    (rigid shafts), wheel angle = axle travel / r; Lu Zhi parented to the seat, reins hands → bit.
-//  - both on groundY 900, travelling right, eased start and stop; hoof lift scales with speed so the
-//    horses settle instead of freezing mid-stride. Camera static (no parallax).
+// Road test: Guan Yu escorts a covered cart. Motion contract (motion-physics.md):
+//  - mule + covered cart: driver = the mule's gait; horizontal shafts run through the saddle tugs,
+//    cart solved from the tug point (rigid shafts), wheel angle = axle travel / r; the driver sits
+//    on the near shaft, reins hand → terret → bit; the passenger rides inside (seen through the window).
+//  - Guan Yu on the chestnut: rider parented to the saddle, far hand → reins → bit, glaive in the near hand.
+//  - eased start and stop; hoof lift scales with speed. Camera: wide, tracking the pair with a 0.8 s lag;
+//    painted depth layers drift by parallax; willow and pines sway with the gusts.
 export const ROAD_DUR = 8;
 const ease = (t, dur, dist) => walkDistance(t, { dur, dist, ease: 1.2, gait: { stride: 1 } });
 function rig(t, t0, dur, dist) {
@@ -85,13 +86,17 @@ function rig(t, t0, dur, dist) {
   return { d, k: Math.min(1, v / vmax) };
 }
 export function road(t = ROAD_DUR) {
-  const G = 900, s = 0.5;
-  let b = stage('amber', { lampX: 1100, lampY: 300 }) + willowTree(1700, 900, 0.85, true, 3, { t, wind: 0.4 });   // road set: a single willow, swaying
-  const r = rig(t, 0, 6.8, 3500);           // rider leads (rig-local units: stage px / s)
-  const a = rig(t, 0.7, 7.0, 2500);         // carriage follows
-  b += carriage('official', { x: -380, y: G, s, dist: a.d, gait: { ...HORSE_GAITS.walk, lift: HORSE_GAITS.walk.lift * a.k }, horseKind: 'dark', driver: CAST.luZhi });
-  b += horse('chestnut', { x: -300, y: G, s, dist: r.d, gait: { ...HORSE_GAITS.walk, lift: HORSE_GAITS.walk.lift * r.k }, rider: CAST.guanYu });
-  return svg(b, 'amber', { z: 1, cx: 960, cy: 540 });
+  const G = 900, s = 0.42, cartX = 260, riderX = cartX + 470;
+  const a = (tt) => rig(tt, 0, 7.2, 3600), r = (tt) => rig(tt, 0.2, 7.2, 3600);
+  const fx = track((tt) => cartX + s * a(tt).d + 150, t, { lag: 0.8, n: 12 });
+  const z = 1.12, cam = { fx: fx + 120 / z, fy: G - (0.87 * 1080 - 540) / z, z };
+  const layers = backdrop('amber', { strip: G, lampX: 1100, lampY: 280, t });
+  layers.push({ p: 0.85, svg: castShadow(willowTree(560, G - 40, 0.62, false, 3, { t, wind: wind(t) }), 560, fx) + castShadow(sway(pineTree(1500, G - 40, 0.55, true, 5, { t }), 1500, G - 40, t, 0.6), 1500, fx) + castShadow(willowTree(2500, G - 40, 0.7, true, 8, { t, wind: wind(t) }), 2500, fx) });
+  const A = a(t), R = r(t);
+  let w = carriage('covered', { x: cartX, y: G, s, dist: A.d, liftK: A.k, t, wind: wind(t), driver: EXTRAS.soldier(1), passenger: EXTRAS.official(1) });
+  w += horse('chestnut', { x: riderX, y: G, s, dist: R.d, liftK: R.k, rider: CAST.guanYu });
+  layers.push({ p: 1, svg: w }, ...foreground('amber', { strip: G, t, every: 640 }));
+  return frame({ mood: 'amber', cam, layers });
 }
 const roadStill = () => road(ROAD_DUR);
 

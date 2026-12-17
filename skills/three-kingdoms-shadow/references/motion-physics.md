@@ -19,6 +19,19 @@ For every moving object record: `id`, `driver`, `parent/attachments`, `world pat
 7. During acceleration and braking, ease the speed curve; do not snap the horse, harness or carriage to different velocities.
 8. If wheels are decorative and do not rotate, do not show the carriage traveling in a close or medium shot.
 
+## Harness and hitch (as built in `lantern/mount.mjs`)
+| Hitch | Animal anchor | Cart side | Used by |
+|---|---|---|---|
+| **Yoke** | Yoke saddle (轭) straddling the withers, terret ring on top; throat and breast straps | Two curved shafts rise to the yoke and are lashed to it; breast-strap trace to the near shaft | `official` |
+| **Pole** | Yoke saddles on the centre pair, a yoke bar (衡) across them | One pole pinned at the bar's middle; outer horses pull on traces to the box | `war`, `canopy` |
+| **Tug** | Saddle pad with girth; a leather tug loop at the barrel side; breast collar; breeching round the rump | Horizontal shafts pass through the tugs; collar trace to the shaft tip; breeching strap to the shaft | `covered`, `palace` |
+| **Neck** | Ox neck yoke ahead of the hump, bow under the throat; nose ring | Two shafts rise to the yoke ends, lashed; lead rope hand → nose ring | `cage`, `ox` |
+
+The solve is one way: distance → animals → hitch point → cart (axle and pitch from the rigid shaft
+length) → wheel angle. Drivers and passengers are parented to the cart (seat, shaft or bed).
+Teams share one distance; each animal has its own gait phase and depth offset.
+Run `node lantern/gates.mjs` for numeric proof over a full eased journey.
+
 ## Human carts and other interactions
 - Pushers: palms must meet the cart handles; body leans into the direction of force.
 - Pullers: hands or harness must connect to the pole; body leads the cart.
@@ -40,6 +53,9 @@ For every moving object record: `id`, `driver`, `parent/attachments`, `world pat
 6. **Puppet style:** flat silhouettes, articulated rivets and intentionally theatrical movement remain intact; no rods in Cinematic mode, rods attached to neck/hands/body in Theater mode.
 8. **Scene, not preview:** only participating puppets and objects at shot scale on the ground line; no preview plaques, labels or QA marks.
 7. **Preview:** inspect start, quarter, middle, three-quarter and end frames, plus the entire short motion clip; fix defects before final export.
+9. **Reins:** every rein starts in a hand and ends at a bit (through the terret ring for driven carts); its length is fixed, so it may sag or go taut but never stretch.
+10. **Teams:** every animal of a team plants its own hooves (zero skate) at the shared distance, out of step with its neighbours; the pole/shafts follow the hitched animals only.
+11. **Camera:** tracking has no jerk (≤ 1.2 px/frame² at the frame centre); shot sizes stay in range on hold frames (wide 25–40%, medium 55–65%, close-up 66–74%); the tracked subject never leaves a wide or medium frame.
 
 ## Failure example
 **Reject:** carriage moves right while no horse/puller is visible or previously established, wheels remain static, and pole floats ahead.

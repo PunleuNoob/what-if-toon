@@ -3,7 +3,7 @@
 // plaque so it can never be cut into a video by mistake. Rendered in Traditional Theater mode
 // so the rods show. Usage: node lantern/render.mjs --previews <outDir> [names]
 import { CAST, puppet, stage, svg, INK, GOLD } from './lantern.mjs';
-import { horse, carriage } from './mount.mjs';
+import { horse, carriage, CART_TYPES } from './mount.mjs';
 import { blossomTree, willowTree, pineTree, bamboo, TREE_FORMS, BLOOM } from './trees.mjs';
 import { walk } from './scenes.mjs';
 const { liuBei, guanYu, zhangFei, zhangJue, emperorLing, zhangRang, caoCao, luZhi } = CAST;
@@ -31,9 +31,9 @@ export function mountsSheet() {
   b += row(0, 510, horse('chestnut', { x: 230, y: 480, s: 0.46, gait: 'stand' }) + horse('dark', { x: 680, y: 480, s: 0.46, dist: 130, gait: 'walk' }) +
     horse('white', { x: 1130, y: 480, s: 0.46, gait: 'stand', rider: liuBei }) + blossomTree(1660, 480, 0.55, true, 9));
   b += shelf(480) + label(250, 514, 'Chestnut', 30) + label(700, 514, 'Dark · walk', 30) + label(1150, 514, 'White · Liu Bei riding', 30) + label(1660, 514, 'Peach tree', 30);
-  b += row(520, 1000, carriage('official', { x: 820, y: 980, s: 0.46, dist: 60, horseKind: 'dark', driver: luZhi }));
-  b += shelf(980) + label(960, 1014, 'Official carriage · yoke on the withers, rigid shafts, wheel rolls by distance ÷ radius', 30);
-  return svg(b, 'amber', null, plaque('Horses, carriage and set pieces'));
+  b += row(520, 1000, carriage('official', { x: 640, y: 980, s: 0.4, dist: 60, horseKind: 'dark', driver: luZhi }) + horse('mule', { x: 1150, y: 980, s: 0.46, dist: 90, harness: 'tug' }) + horse('ox', { x: 1580, y: 980, s: 0.42, dist: 70, harness: 'neck' }));
+  b += shelf(980) + label(500, 1014, 'Official carriage · yoke saddle, lashed shafts, breast-strap trace', 26) + label(1210, 1014, 'Mule · saddle pad, tug, breeching', 26) + label(1660, 1014, 'Ox · neck yoke, nose ring', 26);
+  return svg(b, 'amber', null, plaque('Draught animals, harness and set pieces'));
 }
 export function treesPeach() {
   let b = stage('oath', { strip: 2000, hills: false, lampY: 400 });
@@ -52,4 +52,20 @@ export function treesSpecies() {
 }
 export const walkContacts = () => svg(walk(2.6, { debug: true, raw: true }), 'amber', null, plaque('Walk QA · cyan = planted feet'));
 
-export const PREVIEWS = { 'cast-sheet': castSheet, 'mounts-sheet': mountsSheet, 'trees-peach': treesPeach, 'trees-species': treesSpecies, 'qa-walk-contacts': walkContacts };
+// Every cart type in one sheet, each with its job. Rigs are shown mid-stride so the harness reads.
+export function cartsSheet() {
+  let b = stage('amber', { strip: 2000, hills: false, lampY: 400 });
+  const R = [
+    [['official', 340, { driver: luZhi }], ['war', 1010, { driver: zhangFei, crew: guanYu }], ['canopy', 1650, { driver: luZhi, passenger: emperorLing }]],
+    [['covered', 300, { driver: zhangFei, passenger: liuBei }], ['palace', 770, { driver: luZhi, passenger: emperorLing }], ['cage', 1250, { driver: zhangRang, passenger: luZhi }], ['ox', 1710, { driver: liuBei }]],
+  ];
+  [[0, 505], [525, 1000]].forEach(([y0, y], ri) => {
+    let inner = '';
+    R[ri].forEach(([k, x, ppl]) => { inner += carriage(k, { x, y, s: ri ? 0.26 : 0.27, dist: 70, ...ppl }); });
+    b += row(y0, y + 4, inner) + shelf(y);
+    R[ri].forEach(([k, x]) => { const T = CART_TYPES[k]; b += label(x - (ri ? 110 : 130), y + 32, T.name.split(' ')[0] + ' <tspan font-family="\'Noto Serif SC\', serif" font-size="24">' + T.name.split(' ')[2] + '</tspan>', 28); });
+  });
+  return svg(b, 'amber', null, plaque('Carts: one rig per job (see CART_TYPES.use)'));
+}
+
+export const PREVIEWS = { 'carts-sheet': cartsSheet, 'cast-sheet': castSheet, 'mounts-sheet': mountsSheet, 'trees-peach': treesPeach, 'trees-species': treesSpecies, 'qa-walk-contacts': walkContacts };

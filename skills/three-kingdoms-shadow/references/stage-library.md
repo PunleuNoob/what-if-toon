@@ -41,7 +41,7 @@
 
 | Set | Backdrop pieces | Notes |
 |---|---|---|
-| **Peach garden** | Carved peach trees in full bloom (forked trunk with bark grain; round, lumpy canopy of overlapping cut-out clusters in two pinks with dark limbs showing through; dense five-petal blossoms in three pinks with a deep-rose heart and gold stamens; fallen petals at the roots), altar table with incense burner, ox and white horse | Oath / triumph light; falling petals |
+| **Peach garden** | Garden gate (two fret-carved posts, tiled roof, red lintel, 桃园 plaque, picket fence), carved peach trees in full bloom (forked trunk with bark grain; round, lumpy canopy of overlapping cut-out clusters in two pinks with dark limbs showing through; dense five-petal blossoms in three pinks with a deep-rose heart and gold stamens; fallen petals at the roots), altar table with incense burner, ox and white horse | Oath / triumph light; falling petals |
 | **Village street** | 2–3 houses with lattice windows, notice board (recruitment poster), well | Amber |
 | **Inn / wine shop** | Counter, wine jars in a row, hanging lantern, cart outside | Amber, warm lantern |
 | **Imperial court** | Stepped throne under lattice canopy, two pillars with studs, officials in rows | Court light |
@@ -49,7 +49,7 @@
 | **Yellow Turban camp** | Tents, yellow banners with talismans, campfires | Fire or Night |
 | **Battlefield** | Bare ridge, broken spears, banners of both sides | Fire; crowds of puppets |
 | **City gate / walls** | Crenellated wall, gate tower, banners | Amber or Fire |
-| **Road / journey** | Long ridge, a single willow, sliding backdrop for travel | Amber, truck camera |
+| **Road / journey** | Layered hills, willows and pines at parallax 0.85, foreground grass | Amber, tracking camera with parallax |
 | **Map card** | Parchment, ink coastline, Yellow and Yangtze rivers, province names | Overlay style, not lit stage |
 
 ## Trees (carved set pieces, `lantern/trees.mjs`)
@@ -84,6 +84,32 @@ medium shot their canopies may run off the top of the frame.
 - **Number card**: parchment banner with gold border, one number + 2–4 words.
 - **Rule/omen banner**: hanging scroll unrolls from top with the line written in serif.
 
+
+## Depth layers and parallax (`lantern/world.mjs`)
+
+| Layer | Parallax p | Look |
+|---|---|---|
+| Sky | 0 | Lamp gradient that breathes with the flicker; low-frequency parchment mottling |
+| Far hills | 0.12 | Hill color mixed 45% toward the lamp's hot color, 50% opacity, soft 2 px blur |
+| Mid hills | 0.30 | Mixed 20% toward the mid tone, 72% opacity, faint ink edge |
+| Near bank | 0.62 | Darkened hill color, sharp ink edge, carved grass tufts |
+| Roadside trees | 0.85 | Smaller trees slightly back from the puppets |
+| Stage floor + puppets | 1 | The fret strip, everything that touches the ground |
+| Foreground | 1.3 | Darkest: stones and grass that bend with the gusts, low on the frame |
+
+A layer with parallax p sees zoom 1 + (z − 1)p and focus C + (f − C)p. Parallax is a camera
+effect only: it never changes the world speed of horses, carts or wheels.
+
+## Atmosphere
+
+- **Wind** `wind(t)`: breeze 0.22 + slow swell + irregular gusts (seeded, about every 4–7 s).
+  Petal drift uses its integral, so a gust carries every petal sideways together.
+- **Petals** `petals(t, {depth})`: far (small, pale), mid, near (large); each petal has its own speed, drift, flutter and size.
+- **Lamp flicker**: ±5%, three slow sine terms. Never strobe.
+- **Shadows**: `castShadow()` offsets a set piece's soft shadow away from the lamp; animals and wheels get floor contact shadows.
+
+## Carts and their jobs
+See `puppet-bible.md` → *Animals and carts*. Each cart appears only in scenes that fit its job.
 
 ## Ground and vehicle staging (V2 addition)
 - Treat the upper surface of the stage strip as the ground baseline. Assign a shared groundY for hooves, wheels and feet in each shot; depth offsets must be intentional.

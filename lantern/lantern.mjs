@@ -320,7 +320,7 @@ export function puppet(c, o = {}) {
   } else if (!P.seated) g += leg(c, [hip[0] - 8, hip[1]], P.legs[0], false) + leg(c, [hip[0] + 8, hip[1]], P.legs[1], true);
   // robe / armor torso
   const w = c.build === 'broad' ? 1.22 : c.build === 'slim' ? 0.92 : 1;
-  const hem = P.seated ? -120 : (c.hem ?? -110);
+  const hem = P.hem ?? (P.seated ? -120 : (c.hem ?? -110));
   const torso = `M ${-34 * w},-490 L ${38 * w},-490 Q ${52 * w},-470 ${50 * w},-420 L ${46 * w},-330 L ${90 * w},${hem} L ${-86 * w},${hem} L ${-44 * w},-330 L ${-48 * w},-420 Q ${-50 * w},-470 ${-34 * w},-490 Z`;
   g += panel(torso, c.robe, c.pattern);
   if (c.armor) g += panel(`M ${-44 * w},-470 L ${48 * w},-470 L ${56 * w},-280 L ${-54 * w},-280 Z`, c.armor, 'scales');
@@ -331,6 +331,7 @@ export function puppet(c, o = {}) {
   if (!c.armor) g += medallion(6 * w, -400, 30, shadeHex(c.robe, 0.82), c.medallion || 'ruyi');
   else g += medallion(2 * w, -390, 26, c.trim || GOLD, 'coins');
   g += `<path d="M ${-20 * w},-310 L ${-34 * w},${hem - 44}" stroke="${INK}" stroke-width="2.5" opacity=".7"/>`;
+  if (P.lap) g += panel(`M ${-40 * w},-272 L ${118},-266 C ${130},-250 ${128},-232 ${116},-226 L ${-40 * w},-228 Z`, c.robe, c.pattern, { line: 3 }) + band(100, -274, 104, -222, 14, c.trim || GOLD, 'zigzag');   // robe draped over the lap (perched)
   if (P.seated) g += panel(`M ${-70 * w},${hem} L ${110 * w},${hem} L ${110 * w},${hem + 40} L ${-70 * w},${hem + 40} Z`, c.robe, c.pattern) + leg(c, [70, hem + 20], -90, true);
   g += rivet(0, -250, 6);
   // head
@@ -378,25 +379,32 @@ export const EXTRAS = {
 };
 
 // ---------------- stage ----------------
-export function stage(mood = 'amber', { strip = 900, hills = true, lampX = 900, lampY = 300, grainOn = true } = {}) {
-  const m = MOODS[mood];
-  const g = id('lamp');
-  let s = `<defs><radialGradient id="${g}" cx="${lampX}" cy="${lampY}" r="1300" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="${m.hot}"/><stop offset=".45" stop-color="${m.mid}"/><stop offset="1" stop-color="${m.edge}"/></radialGradient></defs>`;
-  s += `<rect x="-400" y="-400" width="2720" height="1880" fill="url(#${g})"/>`;
+// Static stage (no camera). For tracking shots with parallax use world.mjs backdrop()/frame().
+// Depth: far hills light and soft, mid hills moderate, near bank dark with a sharp ink edge; the
+// parchment is never lit flat; t > 0 lets the lamp breathe (±5%).
+const mixHex = (a, b, t) => '#' + [1, 3, 5].map((i) => { const x = parseInt(a.slice(i, i + 2), 16), y = parseInt(b.slice(i, i + 2), 16); return Math.round(x + (y - x) * t).toString(16).padStart(2, '0'); }).join('');
+export const lampFlicker = (t) => 1 + 0.025 * Math.sin(2 * Math.PI * 0.53 * t) + 0.015 * Math.sin(2 * Math.PI * 1.7 * t + 1.3) + 0.008 * Math.sin(2 * Math.PI * 4.9 * t + 0.4);
+export function stage(mood = 'amber', { strip = 900, hills = true, lampX = 900, lampY = 300, grainOn = true, t = 0 } = {}) {
+  const m = MOODS[mood], fl = lampFlicker(t);
+  const g = id('lamp'), pv = id('parch');
+  const e = [1, 3, 5].map((i) => parseInt(m.edge.slice(i, i + 2), 16) / 255);
+  let s = `<defs><radialGradient id="${g}" cx="${lampX}" cy="${lampY}" r="${(1300 * fl).toFixed(1)}" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="${m.hot}"/><stop offset=".45" stop-color="${m.mid}"/><stop offset="1" stop-color="${m.edge}"/></radialGradient>` +
+    `<filter id="${pv}" x="0" y="0" width="100%" height="100%"><feTurbulence type="fractalNoise" baseFrequency=".0016 .0024" numOctaves="3" seed="3"/><feColorMatrix values="0 0 0 0 ${e[0]}  0 0 0 0 ${e[1]}  0 0 0 0 ${e[2]}  0 0 0 .55 -.18"/></filter></defs>`;
+  s += `<rect x="-400" y="-400" width="2720" height="1880" fill="url(#${g})"/><rect x="-400" y="-400" width="2720" height="1880" filter="url(#${pv})" opacity=".55"/>`;
   if (hills) {
-    const ridge = (y, amp, ph, op, blur) => {
+    const ridge = (y, amp, ph) => {
       let d = `M -400,${y}`;
       for (let x = -400; x <= 2320; x += 80) d += ` L ${x},${(y - amp * (0.5 + 0.5 * Math.sin(x / 210 + ph)) - amp * 0.4 * Math.sin(x / 97 + ph * 2)).toFixed(1)}`;
-      d += ` L 2320,${strip} L -400,${strip} Z`;
-      return `<path d="${d}" fill="${m.hills}" opacity="${op}" ${blur ? 'filter="url(#blur2)"' : ''}/>`;
+      return d + ` L 2320,${strip} L -400,${strip} Z`;
     };
-    s += ridge(strip - 420, 220, 0.3, 0.22, true) + ridge(strip - 300, 160, 1.7, 0.3, true) + ridge(strip - 170, 90, 3.1, 0.38, false);
+    s += `<path d="${ridge(strip - 420, 220, 0.3)}" fill="${mixHex(m.hills, m.hot, 0.45)}" opacity=".5" filter="url(#blur2)"/>`;
+    s += `<path d="${ridge(strip - 300, 160, 1.7)}" fill="${mixHex(m.hills, m.mid, 0.2)}" opacity=".7"/>`;
+    s += `<path d="${ridge(strip - 170, 90, 3.1)}" fill="${shadeHex(m.hills, 0.8)}" opacity=".85"/><path d="${ridge(strip - 170, 90, 3.1)}" fill="none" stroke="${INK}" stroke-width="2.5" opacity=".35"/>`;
   }
   s += `<rect x="-400" y="${strip}" width="2720" height="34" fill="${m.strip}" stroke="${INK}" stroke-width="3"/><rect x="-400" y="${strip + 5}" width="2720" height="24" fill="url(#p-fret)" opacity=".55"/>`;
   s += `<rect x="-400" y="${strip + 34}" width="2720" height="800" fill="${m.under}"/>`;
   return s;
 }
-// top layer: paper grain + vignette (draw last)
 export function screenFX(mood = 'amber') {
   const m = MOODS[mood];
   const v = id('vig');
@@ -477,14 +485,7 @@ export function actCard(act, title) {
     `<text x="30" y="46" font-family="'Cormorant Garamond', serif" font-style="italic" font-weight="600" font-size="34" fill="${GOLD}">${act}</text>` +
     `<text x="30" y="104" font-family="'Cormorant Garamond', serif" font-weight="700" font-size="58" fill="#F7E7B0">${title}</text></g>`;
 }
-export function petals(T, n = 40, seed = 1) {
-  let p = '';
-  for (let i = 0; i < n; i++) {
-    const x = ((i * 397 * seed + T * 60) % 2100) - 90, y = ((i * 211 + T * (70 + (i % 4) * 20)) % 1100) - 40;
-    p += `<ellipse cx="${x + Math.sin(T * 2 + i) * 20}" cy="${y}" rx="9" ry="5" fill="#E8B4B0" opacity=".85" transform="rotate(${(i * 47 + T * 90) % 360},${x},${y})"/>`;
-  }
-  return p;
-}
+// petals(): moved to world.mjs (unsynchronized speeds, drift, flutter, wind).
 
 export function svg(body, mood = 'amber', cam = null, over = '') {
   if (cam) { const { z = 1, cx = 960, cy = 540, dx = 0, dy = 0 } = cam; body = `<g transform="translate(${cx + dx},${cy + dy}) scale(${z}) translate(${-cx},${-cy})">${body}</g>`; }

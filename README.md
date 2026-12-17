@@ -20,7 +20,9 @@ follow the story, wide-medium-close coverage, name and act cards, and a storytel
 - [`references/stage-library.md`](skills/three-kingdoms-shadow/references/stage-library.md): the
   stage, sampled palette, light moods, reusable sets, battle staging and graphics.
 - [`references/motion-physics.md`](skills/three-kingdoms-shadow/references/motion-physics.md):
-  causal puppet physics: motion contracts, horse-and-carriage rig, wheel rolling, validation gates.
+  causal puppet physics: motion contracts, harness and hitch types, wheel rolling, validation gates.
+- [`references/scene-intelligence.md`](skills/three-kingdoms-shadow/references/scene-intelligence.md):
+  the seven-part shot analysis, inference rules (riding, driving, walking, holding), carts by job, gate limits.
 - [`references/caption-design.md`](skills/three-kingdoms-shadow/references/caption-design.md):
   caption presets (Imperial Chronicle, Traditional Scroll, Minimal Cinematic), timing, 9:16 and QA.
 
@@ -110,13 +112,32 @@ out and stops on a stride boundary, so a walk always ends with both feet down. G
 `stride` (heroic), `stomp` (Zhang Fei), `shuffle` (eunuchs, the old). Pass the pose to
 `puppet(c, {x: x0 + scale * dist, pose})`.
 
-**Horses and carriages** (`mount.mjs`) follow the same rules. `horse(kind, {dist, gait, rider})`
-plants each hoof through its stance (4-beat `walk`, diagonal `trot`) with 2-bone IK legs. The
-shoulder and hip heights come from the legs' reach and set the body pitch. Riders are parented to
-the saddle, with reins from hand to bit. `carriage(kind, {dist, horseKind, driver})` drives only the
-horse. The carriage's axle and pitch are solved from the yoke and the rigid shafts, and the wheel
-turns by axle travel ÷ radius. Measured on 240 frames each: 0 px hoof skate, 0 px stance hooves off
-the ground, 0 px shaft-to-yoke gap, 0 px wheel slip, no over-reaching legs.
+**Animals, harness and carts** (`mount.mjs`). The mechanical chain is one-way and unbroken:
+distance → each animal's gait → harness point → cart → wheel.
+- **Animals.** `horse(coat, {dist, gait, rider, harness})` draws a horse, mule (`'mule'`) or ox (`'ox'`). Hooves are planted through each stance (4-beat `walk`, diagonal `trot`) with 2-bone IK legs. Leg reach sets the shoulder and hip heights, which set the body pitch.
+- **Riders** are parented to the saddle. Reins run hand → bit with a fixed length, so they sag and tighten as the head nods but never stretch.
+- **Carts.** `carriage(type, {dist, driver, passenger, crew})` builds the animal team, harness and cart as one rig. Seven types each have a job:
+  - `official`: officials and envoys.
+  - `war`: four horses on one pole.
+  - `canopy`: the Emperor's procession.
+  - `covered`: families, pulled by a mule on horizontal shafts through the saddle tugs.
+  - `palace`: court ladies.
+  - `cage`: prisoners, pulled by an ox.
+  - `ox`: supplies.
+- **Harness.** Each hitch is drawn: yoke saddle and lashing, yoke bar and pole, tug loops with breast collar and breeching, or an ox neck yoke. The cart's axle and pitch are solved from that hitch point and the rigid shaft length; the wheel turns by axle travel ÷ radius.
+- **Drivers** sit in the box, stand in the chariot, or perch on the shaft. Their reins run hand → terret ring → bit.
+- **Proof.** `node lantern/gates.mjs` measures every rig at each gait over a full eased journey: 0 hoof skate, 0 hooves off the ground, no over-reaching legs, 0 shaft-to-hitch gap, 0 wheel slip, 0 rein-end error, no rein stretch.
+
+**World** (`world.mjs`).
+- **Depth.** The painted scenery is layered with parallax: fixed sky and parchment, far hills (light, soft), mid hills, near bank (dark, ink edge), roadside trees, the floor, then dark foreground grass and stones. `frame({mood, cam, layers})` composes the layers under one camera.
+- **Shots.** `shotCam('wide'|'medium'|'close', subject)` frames the subject at 36% / 60% / 70% of the frame height. `track()` follows a moving subject with a lagged mean; `camBlend()` pushes in, easing in log-zoom.
+- **Atmosphere.** Wind blows a breeze with irregular gusts. Petals fall at three depths, each with its own speed, drift, flutter and size. The lamp flickers (±5%). Set pieces cast soft shadows.
+
+**Scene Intelligence** (`intel.mjs`) turns a one-line shot into a plan with seven parts: characters, objects, relationships, physics, camera, environment and validation. It builds the scene from that plan and measures it:
+```bash
+node lantern/intel.mjs "Guan Yu riding toward the Peach Garden" --render --still 0.5,7,11
+```
+For riding, it adds a horse, keeps the rider on the saddle, puts the reins in the hand, drives the gait from distance, keeps the hooves on the floor, tracks with the camera, then pushes in to medium and to a close-up at the garden gate. It writes [the plan and gate report](lantern/samples/intel/guan-yu-riding-toward-the-peach-garden.plan.md) and [the clip](lantern/samples/intel/guan-yu-riding-toward-the-peach-garden.mp4).
 
 **Trees** (`trees.mjs`) are carved set pieces. The peach comes in four forms (`round`, `tall`,
 `wide`, `young`) and four bloom stages (`bud`, `full`, `fall`, `bare`). There are also a swaying
@@ -138,9 +159,10 @@ node lantern/render.mjs --previews lantern/samples/previews # design previews
 node lantern/animate.mjs lantern/samples/oath-motion-test.mp4
 node lantern/animate.mjs lantern/samples/walk-motion-test.mp4 walk
 node lantern/animate.mjs lantern/samples/road-motion-test.mp4 road
+node lantern/gates.mjs                                     # motion gates for every rig
 ```
 
-Previews: [cast sheet](lantern/samples/previews/cast-sheet.png), [horses, carriage and tree](lantern/samples/previews/mounts-sheet.png),
+Previews: [cast sheet](lantern/samples/previews/cast-sheet.png), [carts](lantern/samples/previews/carts-sheet.png), [draught animals and harness](lantern/samples/previews/mounts-sheet.png),
 [peach trees](lantern/samples/previews/trees-peach.png), [willow, pine, bamboo](lantern/samples/previews/trees-species.png),
 [walk QA](lantern/samples/previews/qa-walk-contacts.png) (cyan = planted feet).
 
@@ -148,4 +170,4 @@ Scenes: [oath medium](lantern/samples/test-oath-medium.png),
 [Guan Yu close-up](lantern/samples/test-guanyu-closeup.png), [court wide](lantern/samples/test-court-wide.png),
 [fire rebellion](lantern/samples/test-fire-rebellion.png), [oath motion test](lantern/samples/oath-motion-test.mp4),
 [walk motion test](lantern/samples/walk-motion-test.mp4),
-[road with horses](lantern/samples/test-road-horses.png), [road motion test](lantern/samples/road-motion-test.mp4).
+[road: Guan Yu escorts a covered cart](lantern/samples/test-road-horses.png), [road motion test](lantern/samples/road-motion-test.mp4) (tracking camera, parallax, wind).

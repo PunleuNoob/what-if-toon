@@ -18,6 +18,7 @@ first test episode's weak points: figures too small, one monotone amber, no clos
 Read before working:
 - `references/puppet-bible.md` before designing or prompting any character;
 - `references/stage-library.md` before building any set, battle or graphic;
+- `references/scene-intelligence.md` before planning any shot: the seven analyses and inference rules;
 - `references/motion-physics.md` before animating anything that moves (walks, horses, carts, props);
 - `references/caption-design.md` before placing any caption or on-screen text.
 
@@ -33,13 +34,20 @@ Repeat the locked descriptions verbatim in every image/video prompt so puppets s
 3. **Shot list**: table `# | time | narration | shot size | puppets + action | stage/set | light mood | caption/card | SFX`.
    Every scene gets at least one wide shot, one medium shot and one close-up (see *Shot grammar*).
 4. **Puppets and sets**: build or prompt from the bibles; reuse, never redesign mid-series.
-5. **Keyframes → motion**: write a **motion contract** for every moving object first (driver,
-   attachments, path, ground contacts, speed; see `references/motion-physics.md`), then animate.
+5. **Keyframes → motion**: run the **Scene Intelligence** analysis on every shot line first
+   (characters, objects, relationships, physics, camera, environment, validation; see
+   `references/scene-intelligence.md`). It yields the **motion contract** for every moving object
+   (driver, attachments, path, ground contacts, speed; see `references/motion-physics.md`). Then animate.
    Puppets move like puppets (see *Motion rules*). Code-drawn (SVG + Playwright,
    as in `pebble/`) or image-to-video tools both work; keep the same reference sheet every time.
-   The code puppets live in `lantern/` of the what-if-toon repo (`lantern.mjs`: rig, cast, stage, cards,
-   walk cycle; `mount.mjs`: horses, riders and carriages; `trees.mjs`: peach in four forms and four
-   bloom stages, willow, pine, bamboo).
+   The code puppets live in `lantern/` of the what-if-toon repo:
+   - `lantern.mjs`: rig, cast, stage, cards, walk cycle.
+   - `mount.mjs`: horse, mule and ox; riders; seven cart types with harness, teams and reins.
+   - `trees.mjs`: peach in four forms and four bloom stages, willow, pine, bamboo.
+   - `world.mjs`: depth layers and parallax, the shot camera, wind, petals, lamp flicker and soft shadows.
+   - `intel.mjs`: Scene Intelligence (plan → build → validate).
+   - `gates.mjs`: motion gates for every rig.
+   - `clip.mjs`: MP4 and still rendering.
 6. **Narration**: one continuous storyteller track (see *Sound*). Named characters may get short
    voiced lines, always introduced by the narrator.
 7. **Assemble**: cut to the narration; captions, act cards, map cards, SFX, music. 16:9 1080p,
@@ -70,15 +78,25 @@ Shadow theater is staged side-on, so the camera does the work. Mix sizes in ever
 
 | Size | Framing | Use |
 |---|---|---|
-| **Stage wide** | Whole screen, puppets ≈ 25% of frame height, glowing sky above | Establish place, crowds, armies, journeys |
-| **Medium** | Puppets ≈ 55–65% of frame height, cut at the knees | Conversations, oaths, arguments (default) |
-| **Close-up** | Head + shoulders fill 70% of height; carving and painted face readable | Emotion, decisions, reveals, every named-character intro |
+| **Stage wide** | Whole figure (rider + horse, cart + team) **25–40%** of frame height, ground low in frame | Establish place, crowds, armies, journeys |
+| **Medium** | Whole figure **55–65%** of frame height, feet near the frame bottom: little empty sky above heads | Conversations, oaths, arguments, arrivals (default) |
+| **Close-up** | Head + upper body (head to waist) fill **70%** of height; carving and painted face readable | Emotion, decisions, reveals, every named-character intro |
 | **Insert** | A prop alone: seal, spear, sword, letter, wine jar | Plot objects, weapons, "this matters" beats |
 | **Map card** | Parchment map of the Han provinces, armies as puppet tokens/dots | Campaigns, distances, who is where |
 
 - Default hold 3–6 s; action and battle beats 1–2 s.
 - Camera moves are slow and smooth: push-in for tension, truck sideways for journeys, rack focus
   between puppet and its shadow. Never handheld shake except impacts (≤ 0.3 s).
+- **Tracking**: the camera follows a lagged running mean of the subject (≈ 0.8 s), so it never
+  jerks when the horse starts, bobs or stops. A moving subject rides into open frame (lead room ahead).
+  Push-ins ease in log-zoom while the new subject glides to the centre. Measured gate: camera
+  jerk ≤ 1.2 px/frame².
+- **Depth and parallax**: the painted scenery is layered.
+  - The sky is fixed, with the lamp and uneven parchment.
+  - Far hills (light, soft) move at 0.12 of the camera, mid hills (moderate) at 0.3, the near bank (darker, sharp ink edge) at 0.62.
+  - Roadside trees sit at 0.85, puppets and the floor at 1.
+  - Dark, sharp foreground grass and stones sit at 1.3.
+  - No heavy blur, no 3D: it must still read as painted theater scenery.
 - **On a phone the hero must be readable**: no scene stays wide for more than ~8 s of narration.
 
 ## Stage modes
@@ -107,6 +125,31 @@ Keep the two strictly apart.
 - Never cut a preview frame into an episode. If a shot needs a bigger puppet, change the camera
   (push-in, close-up), not the puppet's scale against its scene partners.
 
+## Scene Intelligence
+
+Every shot line is analyzed before it is animated (`references/scene-intelligence.md`,
+`lantern/intel.mjs`). "Guan Yu riding toward the Peach Garden" automatically means:
+- Guan Yu needs a horse, and his hip stays on its saddle.
+- His hand holds the reins, and the reins end at the bit.
+- The horse's legs animate from distance travelled, and the hooves touch the floor.
+- He slows and stops at the garden.
+- The camera tracks the horse smoothly, then pushes in to medium and to a close-up.
+- The set is the Peach Garden (*oath* light, petals in the wind).
+
+The plan, its seven sections and the measured gates are written to a `.plan.md` next to the render.
+Relationships beat body realism: **a correct mechanical connection matters more than a realistic
+body movement**.
+
+## Environment (alive, never busy)
+
+- **Petals**: each has its own fall speed, side drift, flutter and size, at three depths. All are
+  carried by the same wind, so they are never synchronized.
+- **Wind**: a light breeze with occasional gusts (about every 4–7 s). Gusts bend the foreground
+  grass, sway willows and trees, fly the banners and swing the canopy tassels.
+- **Lamp**: subtle flicker (±5%) of the lamp glow; the parchment is never lit flat.
+- **Shadows**: trees, gates and carts cast soft shadows on the screen, pushed away from the lamp.
+  Hooves and wheels get soft contact shadows on the floor.
+
 ## Motion rules (puppet physics)
 
 - Puppets are **flat** and always in profile or ¾ profile; they turn around by flipping, with a quick
@@ -116,6 +159,9 @@ Keep the two strictly apart.
   swing, but the planted foot must not visibly skate.
 - **Causal physics**: nothing moves without a driver. Carts and carriages are pulled by a visible
   (or already established) horse or person, stay hitched, and their wheels turn by distance / radius.
+  - Shafts end at a named harness point: a yoke saddle, the saddle tugs or a neck yoke.
+  - Reins run from the hand through the terret ring to the bit, with a fixed length (sag, never stretch).
+  - Each cart type has its job (official, war, canopy, covered, palace, cage, ox); see `puppet-bible.md`.
   Held props follow the hand; riders follow the mount. Full rules and validation gates:
   `references/motion-physics.md`.
 - Faces do not animate. Emotion comes from **posture** (head tilt, bow, arm thrust), **light**
@@ -192,6 +238,9 @@ Warriors*, *Total War*), or film/TV costume designs.
       light moods and in the 9:16 crop; Chinese glyphs present in the font (no silent fallback)
 - [ ] Stage mode chosen per sequence: Cinematic (no rods) unless a Theater sequence was planned
 - [ ] No design-preview material in the cut: no plaques, labels, QA marks, enlarged or floating puppets
+- [ ] Every shot has a Scene Intelligence plan; its gates pass (`node lantern/intel.mjs "<shot>"`)
+- [ ] Shot sizes hit their range: wide 25–40%, medium 55–65%, close-up 70% (no tall empty skies in mediums)
+- [ ] Depth layers and parallax read as painted scenery; wind, petals and lamp are alive but never busy
 - [ ] Every moving object passes the motion gates in `motion-physics.md` (causality, connection,
       rolling, contact, continuity, puppet style) on start / ¼ / ½ / ¾ / end frames
 - [ ] Novel-vs-history flagged where it matters

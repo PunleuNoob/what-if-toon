@@ -85,6 +85,30 @@ prompts, and reuse the same reference sheet for every shot.
   third of a puppet's height), umbrella canopy on a pole, two shafts curving up to a yoke on the
   horse's withers; the driver sits in the box with the reins to the bit.
 
+## Animals and carts (locked designs, `lantern/mount.mjs`)
+
+**Animals**: carved flat, riveted, two belly rods in Theater mode.
+- **Horses**: chestnut (Guan Yu), white (Liu Bei), dark (Zhang Fei), bay (Cao Cao). Arched neck, carved mane strokes, gold bridle, bit ring.
+- **Mule**: grey-brown, long upright ears, short brush mane, tufted tail. Smaller than a horse (scale 1.22 vs. 1.45).
+- **Ox**: brown or black, shoulder hump, dewlap folds, pale crescent horns, nose ring, short sturdy legs with cloven hooves (scale 1.5).
+
+| Cart | Locked look | Job |
+|---|---|---|
+| **Official 轺车** | Small lattice box, blue cloud-pattern umbrella on a gold pole, 20-spoke wheels, curved shafts | Officials, envoys, scholars |
+| **War chariot 战车** | Red lacquered box with dragon openwork and a gold dragon roundel, spear rack, red 漢 pennant, 18-spoke wheels, four horses on one pole | Battles, charges |
+| **Canopy chariot 安车** | Black lacquer box with a raised front shield, wide imperial-yellow umbrella with red tassels, 30-spoke wheels, four white horses | Emperor, lords, processions |
+| **Covered cart 辎车** | Brown lattice cabin, arched blue cloth roof with front awning, green curtains, side window showing the passenger, tall 18-spoke wheels, horizontal shafts, mule | Families, women, long journeys |
+| **Pavilion carriage 辇** | Red lattice walls with gold posts, black tiled hip roof with upturned eaves and flame finials, white horse | Court ladies, the Empress, a regent |
+| **Prisoner cart 槛车** | Wooden cage of square posts on a plank bed, heavy 12-spoke wheels, ox | Arrests (Lu Zhi, Ch. 1) |
+| **Ox cart 牛车** | Plank bed with sacks, a wine jar and rope lashing, heavy 10-spoke wheels, black ox | Grain, supplies, refugees |
+
+**Drivers:**
+- Seated inside the box: `official`, `canopy`.
+- Standing charioteer with a warrior behind: `war`.
+- Perched on the near shaft or the bed front, thighs forward and shins hanging: `covered`, `palace`, `cage`, `ox`.
+
+Reins always run hand → terret ring → bit; an ox has a lead rope to the nose ring.
+
 ## Never
 
 - No 3D rotation of a puppet, no lip sync, no blinking.
