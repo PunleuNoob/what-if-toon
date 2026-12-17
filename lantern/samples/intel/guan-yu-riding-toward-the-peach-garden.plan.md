@@ -25,6 +25,54 @@
 | reins:guanYu | connects | horse:guanYu.bit | rein end = bit ring (moves with the head nod); fixed length, never stretched |
 | guanYu.nearHand | holds | glaive:guanYu | weapon parented to the near hand |
 
+### Scene Relationship Graph
+
+Built before drawing. The builder reads it, and every edge is measured on every frame.
+
+| Node | Kind | Priority | Depth band |
+|---|---|---|---|
+| floor | the stage floor (ground line) | 5 | stage (p 1) |
+| road:toGarden | the road to the Peach Garden | 5 | stage (p 1) |
+| guanYu | Guan Yu | 1 | stage (p 1) |
+| guanYu.face | Guan Yu's face | 1 | stage (p 1) |
+| guanYu.hands | Guan Yu's hands | 2 | stage (p 1) |
+| horse:guanYu | Guan Yu's horse | 3 | stage (p 1) |
+| reins:guanYu | reins | 2 | stage (p 1) |
+| glaive:guanYu | Green Dragon Crescent Blade | 2 | stage (p 1) |
+| tree:willow | willow by the road | 5 | background (p 0.85) |
+| tree:pine | pine by the road | 5 | background (p 0.85) |
+| gate | garden gate 桃园 | 5 | stage (p 1) |
+| tree:peach1 | peach tree (round) | 5 | stage (p 1) |
+| tree:peach2 | peach tree (wide) | 5 | stage (p 1) |
+| tree:peach3 | peach tree (tall) | 5 | stage (p 1) |
+| petals:far | far petals | 5 | farAir (p 0.62) |
+| petals:mid | petals among the trees | 5 | stage (p 1) |
+| petals:near | near petals | 5 | foreground (p 1.3) |
+| foreground | foreground stones and grass | 5 | foreground (p 1.3) |
+
+| A | Relation | B | Invariant | Worst over the shot | Result |
+|---|---|---|---|---|---|
+| guanYu | **rides** | horse:guanYu | rider hip stays on the saddle seat (rigid: distance constant) | 0 px drift | PASS |
+| guanYu.hands | **holds** | reins:guanYu | the held thing starts exactly in the hand | 0 px gap | PASS |
+| reins:guanYu | **connects** | horse:guanYu.bit | rein ends at the bit ring and never stretches | 0 px gap / px stretch | PASS |
+| horse:guanYu.hooves | **contacts** | floor | every hoof in stance sits on the floor and does not slide | 0 px off floor / px slide per frame | PASS |
+| horse:guanYu | **movesAlong** | road:toGarden | travels forward along the road at the planned distance (no surge, no backing) | 0.076 px per frame off the plan | PASS |
+| guanYu | **carries** | glaive:guanYu | weapon grip in the near hand; blade and butt stay clear of the floor | 0 px gap / px under floor | PASS |
+| tree:willow | **belongsTo** | layer:background | drawn in this depth band on every frame (parallax never changes) | 0 frames in another band | PASS |
+| tree:pine | **belongsTo** | layer:background | drawn in this depth band on every frame (parallax never changes) | 0 frames in another band | PASS |
+| gate | **belongsTo** | layer:stage | drawn in this depth band on every frame (parallax never changes) | 0 frames in another band | PASS |
+| gate | **behind** | horse:guanYu | drawn before (behind) the other node on every frame | 0 frames in front | PASS |
+| tree:peach1 | **belongsTo** | layer:stage | drawn in this depth band on every frame (parallax never changes) | 0 frames in another band | PASS |
+| tree:peach1 | **behind** | horse:guanYu | drawn before (behind) the other node on every frame | 0 frames in front | PASS |
+| tree:peach2 | **belongsTo** | layer:stage | drawn in this depth band on every frame (parallax never changes) | 0 frames in another band | PASS |
+| tree:peach2 | **behind** | horse:guanYu | drawn before (behind) the other node on every frame | 0 frames in front | PASS |
+| tree:peach3 | **belongsTo** | layer:stage | drawn in this depth band on every frame (parallax never changes) | 0 frames in another band | PASS |
+| tree:peach3 | **behind** | horse:guanYu | drawn before (behind) the other node on every frame | 0 frames in front | PASS |
+| petals:far | **belongsTo** | layer:farAir | drawn in this depth band on every frame (parallax never changes) | 0 frames in another band | PASS |
+| petals:mid | **belongsTo** | layer:stage | drawn in this depth band on every frame (parallax never changes) | 0 frames in another band | PASS |
+| petals:near | **belongsTo** | layer:foreground | drawn in this depth band on every frame (parallax never changes) | 0 frames in another band | PASS |
+| foreground | **belongsTo** | layer:foreground | drawn in this depth band on every frame (parallax never changes) | 0 frames in another band | PASS |
+
 ## 4. Physics (cause → effect)
 
 - distance (eased: enters at walking speed, decelerates, stops) → horse gait → hooves planted while in stance
@@ -63,6 +111,21 @@ smooth tracking (lagged running mean of the subject x, 0.8 s), slow log-zoom pus
 | rein ↔ hand gap | 0.01 units | 0 | PASS | reins start in the hand |
 | rein ↔ bit gap | 0.01 units | 0 | PASS | reins end at the bit |
 | rein stretch | 0 units over length | 0 | PASS | reins sag or go taut, never stretch |
-| camera jerk | 1.2 screen px / frame² | 0.6239 | PASS | tracking is smooth |
-| framing (hold frames) | in range  | wide 35.9–36.1% (target 25–40%) · medium 59.9–60.0% (target 55–65%) · close 70.0–70.0% (target 66–74%) | PASS | shot sizes keep their promised scale |
+| camera jerk | 1.2 screen px / frame² | 0.5575 | PASS | tracking is smooth |
+| framing (hold frames) | in range  | wide 36.0–36.1% (target 25–40%) · medium 59.9–60.0% (target 55–65%) · close 70.0–70.0% (target 66–74%) | PASS | shot sizes keep their promised scale |
 | subject in frame | 0 frames out | 0 | PASS | the tracked subject never leaves the frame |
+
+## 8. Visual quality gate (before rendering)
+
+| Question | Measured | Result |
+|---|---|---|
+| Are important characters recognisable? | face ≥ 56 px tall · out of frame 0 frames · covered ≤ 0.9% | PASS |
+| Are vehicles and mounts physically connected? | 3 attachment edges · worst 0 px | PASS |
+| Are hooves and wheels touching the ground? | worst 0 px off the floor / sliding; travel off plan 0.076 px/frame | PASS |
+| Are weapons attached correctly? | glaive:guanYu: grip gap / under-floor 0 px | PASS |
+| Are foreground objects hiding important actions? | face 0.9% (raw 7.8%) · hands/props 2.9% (raw 7.2%) · mount 31.5% (raw 90.0%); limits 10 / 30 / 60% — worst: P1 guanYu.face at 3.67 s, P2 glaive:guanYu at 3.43 s, P3 horse:guanYu.hooves at 7.77 s | PASS |
+| Are all characters drawn at consistent scales? | worst deviation from scene scale × bible height 0.0% | PASS |
+| Are there unintended control rods? | 0 rod(s) drawn over 361 frames | PASS |
+| Is the composition suitable for the shot type? | wide 36.0%–36.1% (target 25–40%), headroom 51.0% (≤ 56%) · medium 59.9%–60.0% (target 55–65%), headroom 36.1% (≤ 40%) · close 70.0%–70.0% (target 66–74%), headroom 10.0% (≤ 15%) · lead room ≥ 55.0% · subject out 0 frames | PASS |
+
+All eight checks pass: cleared to render.
