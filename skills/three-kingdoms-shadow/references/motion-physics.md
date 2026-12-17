@@ -66,6 +66,7 @@ Run `node lantern/gates.mjs` for numeric proof over a full eased journey.
 | Four-leg coordination | Walk: lateral sequence LH → LF → RH → RF, ¼ stride apart. Trot: diagonal pairs land together | Order error 0.000 |
 | Support | At least 2 hooves on the ground at every frame (walk and trot) | Minimum 2 |
 | Hoof contact | Stance hooves are on the floor and planted | 0 skate, 0 off the ground |
+| Standing | At rest, the far legs stand slightly off the near ones (fore −34, hind +30 units), so all four legs show | 4 hooves visible |
 | Bounce (theatrical) | The withers rise and fall ≤ 3% of their height at a walk, ≤ 5% at a trot | 1.9% / 3.7% |
 | Ground speed | The body centre advances with distance | ≤ 0.06 units/frame surge |
 | Rider sync | The rider's head travels no more than the saddle; the torso counter-rotates 60% of the pitch; leans back when braking | Head = saddle |

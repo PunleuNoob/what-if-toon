@@ -124,3 +124,21 @@ Reins always run hand → terret ring → bit; an ox has a lead rope to the nose
 - Props that are grasped, pushed, pulled, worn or ridden inherit the appropriate attachment transform, unless a deliberate release is shown.
 - Preserve flat 2D silhouette, side/three-quarter profile, articulated rivets and unanimated faces;
   control rods only in Traditional Theater mode.
+
+## Knee joint and kneeling / sitting poses
+
+Main characters have a pinned knee (rivet) between thigh and shin. Under a long robe the knee is hidden while
+standing and appears as soon as the leg bends.
+
+| Pose | Use | Legs (thigh / shin, ° from straight down, + forward) |
+|---|---|---|
+| `kneel` | A warrior's salute, receiving an order | Far: −4 / −92 (knee down). Near: 78 / −4 (foot planted) |
+| `kneelBoth` | Before the emperor, at the altar, the oath | Both about 6 / −89 |
+| `kowtow` | Submission, begging, mourning | Both about 42 / −87; lean 52 |
+| `sitHeels` (跪坐) | Indoor sitting on a mat (Han custom): councils, feasts, study | Both about 88 / −85 |
+| `sitStool` + `seatY` | Benches, camp stools | Both about 86 / 4 |
+| `crouch` | Ambush, ready to spring | Both about 67 / −38 |
+
+The body drops until the lowest knee or boot sole rests on the floor (or the hips rest on `seatY`). The robe hem
+stops at the floor and, when the thigh comes forward, drapes over it. Kneel down or rise with
+`blendPose('stand', 'kneelBoth', k)`, so the knee bends through every frame.

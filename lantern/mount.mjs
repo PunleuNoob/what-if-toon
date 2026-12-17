@@ -26,7 +26,9 @@ const LEATHER = '#3A2414', ROPE = '#8A6A40';
 // offs = phase lag of each foot; touchdown order is the reverse: walk lands LH → LF → RH → RF (lateral
 // sequence, a quarter stride apart), trot lands diagonal pairs together. gates.mjs verifies the order.
 const GAITS_EQ = {
-  stand: { cycle: 300, duty: 1, lift: 0, offs: { LH: 0, LF: 0, RH: 0, RF: 0 }, nod: 0 },
+  // standing square but seen from the side: the far legs (R) stand a little off the near ones so all
+  // four legs read (far fore slightly back, far hind slightly forward, like a horse at rest)
+  stand: { cycle: 300, duty: 1, lift: 0, offs: { LH: 0, LF: 0, RH: 0, RF: 0 }, nod: 0, spread: { LF: 10, RF: -34, LH: -12, RH: 30 } },
   walk: { cycle: 300, duty: 0.64, lift: 34, offs: { LH: 0, LF: 0.75, RH: 0.5, RF: 0.25 }, nod: 3 },
   trot: { cycle: 380, duty: 0.52, lift: 52, offs: { LH: 0, RF: 0, RH: 0.5, LF: 0.5 }, nod: 1.5 },
 };
@@ -109,7 +111,7 @@ function legTargets(A, dist, g) {
   const G = { stride: g.cycle / 2, duty: g.duty, lift: g.lift }, legs = {};
   for (const k of LEGKEYS) {
     const L = k[1] === 'F' ? A.front : A.hind;
-    const f = g.duty >= 1 ? { x: 0, lift: 0, stance: true, toe: 0 } : footAt(dist, g.offs[k], G);
+    const f = g.duty >= 1 ? { x: g.spread?.[k] ?? 0, lift: 0, stance: true, toe: 0 } : footAt(dist, g.offs[k], G);
     legs[k] = { ...f, L, hx: L.pivot[0] + f.x + dist };            // hoof x in the rig frame
   }
   return legs;

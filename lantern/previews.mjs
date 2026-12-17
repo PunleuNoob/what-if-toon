@@ -2,7 +2,7 @@
 // (rods, rivets, pivots, QA overlays). NOT episode frames: every sheet carries a "Design preview"
 // plaque so it can never be cut into a video by mistake. Rendered in Traditional Theater mode
 // so the rods show. Usage: node lantern/render.mjs --previews <outDir> [names]
-import { CAST, puppet, stage, svg, INK, GOLD } from './lantern.mjs';
+import { CAST, POSES, blendPose, puppet, stage, svg, INK, GOLD } from './lantern.mjs';
 import { horse, carriage, CART_TYPES } from './mount.mjs';
 import { blossomTree, willowTree, pineTree, bamboo, TREE_FORMS, BLOOM } from './trees.mjs';
 import { walk } from './scenes.mjs';
@@ -68,4 +68,23 @@ export function cartsSheet() {
   return svg(b, 'amber', null, plaque('Carts: one rig per job (see CART_TYPES.use)'));
 }
 
-export const PREVIEWS = { 'carts-sheet': cartsSheet, 'cast-sheet': castSheet, 'mounts-sheet': mountsSheet, 'trees-peach': treesPeach, 'trees-species': treesSpecies, 'qa-walk-contacts': walkContacts };
+// Knee joint: the same puppet through every jointed pose. The knee rivet is the pivot; the body drops
+// until the lowest knee or boot rests on the floor; the robe never passes through the floor.
+export function posesSheet() {
+  let b = stage('amber', { strip: 2000, hills: false, lampY: 400 });
+  const P = [['stand', 'Stand'], ['crouch', 'Crouch'], ['kneel', 'Kneel (one knee)'], ['kneelBoth', 'Kneel (both)']];
+  const Q = [['kowtow', 'Kowtow'], ['sitHeels', 'Sit on heels 跪坐'], ['sitStool', 'Sit on a stool'], ['rise', 'Rising (halfway)']];
+  [[0, 505, P, guanYu], [525, 1000, Q, liuBei]].forEach(([y0, y, L, c]) => {
+    let inner = '';
+    L.forEach(([pose], i) => {
+      const x = 260 + i * 450;
+      if (pose === 'sitStool') { const h = 125 * 0.54, f = (d) => `<path d="${d}" fill="#6B4A2A" stroke="${INK}" stroke-width="3"/>`; inner += `<g transform="translate(${x - 18},${y})">${f(`M -46,${-h} L 46,${-h} L 46,${-h + 12} L -46,${-h + 12} Z`)}${f(`M -40,${-h + 12} L -30,${-h + 12} L -34,0 L -44,0 Z`)}${f(`M 30,${-h + 12} L 40,${-h + 12} L 44,0 L 34,0 Z`)}</g>`; }
+      inner += puppet(c, { x, y, s: 0.54, pose: pose === 'sitStool' ? { ...POSES.sitStool, seatY: -125 } : pose === 'rise' ? blendPose('kneelBoth', 'stand', 0.5) : pose, hold: null });
+    });
+    b += row(y0, y + 4, inner) + shelf(y);
+    L.forEach(([, name], i) => { b += label(280 + i * 450, y + 34, name.replace(/([\u4e00-\u9fff]+)/, `<tspan font-family="'Noto Serif SC', serif" font-size="24">$1</tspan>`), 28); });
+  });
+  return svg(b, 'amber', null, plaque('Knee joint: stand, crouch, kneel, kowtow, sit'));
+}
+
+export const PREVIEWS = { 'poses-knees': posesSheet, 'carts-sheet': cartsSheet, 'cast-sheet': castSheet, 'mounts-sheet': mountsSheet, 'trees-peach': treesPeach, 'trees-species': treesSpecies, 'qa-walk-contacts': walkContacts };

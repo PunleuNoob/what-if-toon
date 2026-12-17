@@ -155,12 +155,21 @@ export const POSES = {
   weapon: { head: -2, arms: [20, 40, 40, 70], legs: [-10, 10], lean: 0 },
   sleeves: { head: 6, arms: [26, 86, 30, 90], legs: [-3, 3], lean: 6 },
   seated: { head: 0, arms: [20, 70, 30, 70], legs: [0, 0], lean: 0, seated: true },
+  // jointed-knee poses: knees = [[thigh, shin, boot] far, [thigh, shin, boot] near] (degrees from straight down,
+  // + = forward). The body drops until the lowest knee or boot rests on the floor (see puppet()).
+  kneel: { head: 6, arms: [20, 50, 50, 70], legs: [0, 0], lean: 2, knees: [[-4, -92, -100], [78, -4, 0]] },          // one knee down (a warrior's salute)
+  kneelBoth: { head: 10, arms: [30, 60, 40, 66], legs: [0, 0], lean: 4, knees: [[4, -90, -100], [8, -88, -100]] },   // both knees: before the emperor, at the altar
+  kowtow: { head: 34, arms: [60, 40, 70, 40], legs: [0, 0], lean: 52, knees: [[40, -88, -100], [44, -86, -100]] },  // forehead toward the floor
+  sitHeels: { head: 0, arms: [24, 70, 34, 70], legs: [0, 0], lean: -2, knees: [[86, -86, -96], [90, -84, -96]] },   // 跪坐: kneeling seated on the heels, the Han way to sit on a mat
+  sitStool: { head: 0, arms: [20, 70, 30, 70], legs: [0, 0], lean: 0, knees: [[84, 6, 0], [88, 2, 0]] },           // on a stool or bench: thighs forward, shins down
+  crouch: { head: -4, arms: [30, 60, 60, 50], legs: [0, 0], lean: 18, knees: [[64, -40, 0], [70, -36, 0]] },       // ready to spring
 };
 
 export function blendPose(a, b, k) {
   const A = typeof a === 'string' ? POSES[a] : a, B = typeof b === 'string' ? POSES[b] : b;
   const m = (x, y) => x + (y - x) * k;
   const r = { head: m(A.head, B.head), arms: A.arms.map((v, i) => m(v, B.arms[i])), legs: A.legs.map((v, i) => m(v, B.legs[i])), lean: m(A.lean || 0, B.lean || 0), seated: B.seated };
+  if ((A.knees || B.knees) && !A.feet && !B.feet) { const kn = (P) => P.knees || P.legs.map((a) => [a, a, 0]); r.knees = kn(A).map((L, i) => L.map((v, j) => m(v, kn(B)[i][j]))); }   // kneel down / rise: the knee bends through
   if (A.feet && B.feet) { r.feet = A.feet.map((f, i) => [m(f[0], B.feet[i][0]), m(f[1], B.feet[i][1])]); r.bob = m(A.bob, B.bob); r.toe = A.toe.map((v, i) => m(v, B.toe[i])); }
   else if (A.feet || B.feet) { const W = A.feet ? A : B; Object.assign(r, { feet: W.feet, bob: W.bob, toe: W.toe }); } // arms/head blend, feet stay planted
   return r;
@@ -261,6 +270,25 @@ function ikLeg(c, hip, ank, toe, near) {
     `<g transform="translate(${ax},${ay}) rotate(${-toe})">${panel(boot, c.boots || INK, null, { line: 3 })}</g>` +
     rivet(hip[0] + kx, hip[1] + ky, 4);
 }
+// Jointed leg (thigh → knee → shin → boot), angles in degrees from straight down, + = forward.
+// Used by every standing, kneeling and sitting pose, so the knee is a real pinned joint.
+export const KNEE = { thigh: 110, shin: 110, boot: 30, knee: 22 };   // knee: half the knee's thickness
+export function legPoints(hip, aT, aS) {
+  const k = [hip[0] + KNEE.thigh * Math.sin(rad(aT)), hip[1] + KNEE.thigh * Math.cos(rad(aT))];
+  const a = [k[0] + KNEE.shin * Math.sin(rad(aS)), k[1] + KNEE.shin * Math.cos(rad(aS))];
+  return { knee: k, ankle: a };
+}
+function fkLeg(c, hip, aT, aS, toe, near) {
+  const fill = near ? c.trousers : shadeHex(c.trousers, 0.72);
+  const { thigh: L1, shin: L2 } = KNEE, { knee: k, ankle: a } = legPoints(hip, aT, aS);
+  const th = `M -24,-6 L 24,-6 L 21,${L1 + 6} L -20,${L1 + 6} Z`;
+  const sh = `M -20,-6 L 21,-6 L 18,${L2 + 4} L -17,${L2 + 4} Z`;
+  const boot = `M -20,-4 L 22,-4 L 26,24 Q 52,24 58,30 L -22,30 Z`;
+  return `<g transform="translate(${hip[0]},${hip[1]}) rotate(${-aT})">${panel(th, fill, null)}</g>` +
+    `<g transform="translate(${k[0].toFixed(2)},${k[1].toFixed(2)}) rotate(${-aS})">${panel(sh, fill, null)}</g>` +
+    `<g transform="translate(${a[0].toFixed(2)},${a[1].toFixed(2)}) rotate(${-toe})">${panel(boot, c.boots || INK, null, { line: 3 })}</g>` +
+    rivet(k[0], k[1], 5);
+}
 function leg(c, hip, a, near) {
   const fill = near ? c.trousers : shadeHex(c.trousers, 0.72);
   const L = 250;
@@ -313,16 +341,32 @@ export function puppet(c, o = {}) {
   let g = '';
   // far side: arm, leg
   g += farArm.svg;
-  const bob = P.feet ? P.bob : 0;
-  if (P.feet) {
+  let bob = P.feet ? P.bob : 0;
+  // jointed legs (every pose without IK feet): drop the body until the lowest knee / boot sole is on the floor
+  const knees = !P.feet && !P.seated ? (P.knees || P.legs.map((a) => [a, a, 0])) : null;
+  if (knees) {
+    const L = rad(P.lean || 0), co = Math.cos(L), si = Math.sin(L), hipP = [[hip[0] - 8, hip[1]], [hip[0] + 8, hip[1]]];
+    const toStage = ([px, py]) => { const dx = px - hip[0], dy = py - hip[1]; return hip[1] + dx * si + dy * co; };   // y after the lean (rotation about the hip)
+    let low = -Infinity;
+    knees.forEach(([aT, aS, toe], i) => {
+      const { knee, ankle } = legPoints(hipP[i], aT, aS), tr = rad(toe);
+      low = Math.max(low, toStage(knee) + KNEE.knee, toStage(ankle) + KNEE.boot * Math.cos(tr), toStage([ankle[0] + 58 * Math.cos(tr), ankle[1] + 30 * Math.cos(tr) - 58 * Math.sin(tr)]));
+    });
+    bob = -low;   // stage floor is y = 0
+    if (P.seatY != null) bob = P.seatY - (hip[1] + 24);   // sitting on a seat: the seat carries the hips, not the feet
+  }
+  if (knees) g += fkLeg(c, [hip[0] - 8, hip[1]], knees[0][0], knees[0][1], knees[0][2] + (P.lean || 0), false) + fkLeg(c, [hip[0] + 8, hip[1]], knees[1][0], knees[1][1], knees[1][2] + (P.lean || 0), true);
+  else if (P.feet) {
     // ankle targets are in stage coords (ground = 0); bring them into the leaned, bobbed body frame
     const L = rad(P.lean || 0), co = Math.cos(L), si = Math.sin(L);
     const local = ([fx, fy]) => { const x = fx, y = fy + LEG.ankleY - bob - hip[1]; return [hip[0] + x * co + y * si, hip[1] - x * si + y * co]; };
     g += ikLeg(c, [hip[0] - 8, hip[1]], local(P.feet[0]), P.toe[0] + (P.lean || 0), false) + ikLeg(c, [hip[0] + 8, hip[1]], local(P.feet[1]), P.toe[1] + (P.lean || 0), true);
-  } else if (!P.seated) g += leg(c, [hip[0] - 8, hip[1]], P.legs[0], false) + leg(c, [hip[0] + 8, hip[1]], P.legs[1], true);
+  }
   // robe / armor torso
   const w = c.build === 'broad' ? 1.22 : c.build === 'slim' ? 0.92 : 1;
-  const hem = P.hem ?? (P.seated ? -120 : (c.hem ?? -110));
+  const floorY = -bob - 6;   // the stage floor in the body frame (lean ignored: hems are short)
+  const hem = Math.min(P.hem ?? (P.seated ? -120 : (c.hem ?? -110)), knees ? floorY : Infinity);
+  const lapA = knees ? knees[1][0] : 0;   // near thigh forward → robe drapes over it
   const torso = `M ${-34 * w},-490 L ${38 * w},-490 Q ${52 * w},-470 ${50 * w},-420 L ${46 * w},-330 L ${90 * w},${hem} L ${-86 * w},${hem} L ${-44 * w},-330 L ${-48 * w},-420 Q ${-50 * w},-470 ${-34 * w},-490 Z`;
   g += panel(torso, c.robe, c.pattern);
   if (c.armor) g += panel(`M ${-44 * w},-470 L ${48 * w},-470 L ${56 * w},-280 L ${-54 * w},-280 Z`, c.armor, 'scales');
@@ -333,6 +377,12 @@ export function puppet(c, o = {}) {
   if (!c.armor) g += medallion(6 * w, -400, 30, shadeHex(c.robe, 0.82), c.medallion || 'ruyi');
   else g += medallion(2 * w, -390, 26, c.trim || GOLD, 'coins');
   g += `<path d="M ${-20 * w},-310 L ${-34 * w},${hem - 44}" stroke="${INK}" stroke-width="2.5" opacity=".7"/>`;
+  if (knees && lapA > 35) {   // the skirt follows the near thigh: a panel from the waist along the thigh to the knee
+    const kp = legPoints([hip[0] + 8, hip[1]], knees[1][0], knees[1][1]).knee, ux = Math.sin(rad(lapA)), uy = Math.cos(rad(lapA)), nx = uy, ny = -ux;
+    const a1 = [-44 * w, -300], a2 = [kp[0] + ux * 26 + nx * 34, kp[1] + uy * 26 + ny * 34], a3 = [kp[0] + ux * 26 - nx * 40, kp[1] + uy * 26 - ny * 40], a4 = [-50 * w, Math.min(-212, floorY)];
+    const f = (p) => `${p[0].toFixed(1)},${p[1].toFixed(1)}`;
+    g += panel(`M ${f(a1)} L ${f(a2)} L ${f(a3)} L ${f(a4)} Z`, c.robe, c.pattern) + band(a2[0] - 4, a2[1], a3[0] - 4, a3[1], 16, c.trim || GOLD, 'zigzag');
+  }
   if (P.lap) g += panel(`M ${-40 * w},-272 L ${118},-266 C ${130},-250 ${128},-232 ${116},-226 L ${-40 * w},-228 Z`, c.robe, c.pattern, { line: 3 }) + band(100, -274, 104, -222, 14, c.trim || GOLD, 'zigzag');   // robe draped over the lap (perched)
   if (P.seated) g += panel(`M ${-70 * w},${hem} L ${110 * w},${hem} L ${110 * w},${hem + 40} L ${-70 * w},${hem + 40} Z`, c.robe, c.pattern) + leg(c, [70, hem + 20], -90, true);
   g += rivet(0, -250, 6);

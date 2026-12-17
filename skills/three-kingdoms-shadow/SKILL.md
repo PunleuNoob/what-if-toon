@@ -204,7 +204,13 @@ quality gate → render**. A scene that fails any gate is not rendered.
   (flare, dimming, color shift) and **shadow** (a puppet's shadow growing huge behind it = menace).
 - Puppets may press closer to the screen (sharp, bright) or drift back (softer, larger, dimmer
   shadow); use this for focus and for ghosts, memories and dreams.
+- **Knees**: every main character's leg is jointed (thigh → knee rivet → shin → boot). Poses
+  `kneel` (one knee), `kneelBoth`, `kowtow`, `sitHeels` (跪坐, the Han way of sitting on a mat),
+  `sitStool` (with `seatY`) and `crouch` drop the body until the lowest knee or boot rests on the
+  floor. The robe hem never passes through the floor, and on seated poses it drapes over the thigh.
+  `blendPose('stand', 'kneelBoth', k)` bends the knee through, for kneeling down and rising.
 - **Horses** (`lantern/mount.mjs`; gates in `node lantern/gates.mjs`):
+  - **Standing.** The far legs stand a little off the near ones, so all four legs read in profile.
   - **Legs.** The walk is a lateral sequence (LH → LF → RH → RF, a quarter stride apart) and the trot
     lands in diagonal pairs. At least two hooves are on the ground at all times, and stance hooves
     are planted.
