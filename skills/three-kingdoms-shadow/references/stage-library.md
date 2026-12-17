@@ -65,3 +65,12 @@
 - **Name card**: red seal `#B3261E` with the Chinese name in white, English name + role beside it.
 - **Number card**: parchment banner with gold border, one number + 2–4 words.
 - **Rule/omen banner**: hanging scroll unrolls from top with the line written in serif.
+
+
+## Ground and vehicle staging (V2 addition)
+- Treat the upper surface of the stage strip as the ground baseline. Assign a shared groundY for hooves, wheels and feet in each shot; depth offsets must be intentional.
+- Keep vehicle wheel centers at groundY minus their radius. Attach the carriage body to axle centers, and the shafts/harness to named vehicle and animal anchor points.
+- For a journey, use a camera truck or backdrop slide without silently changing the world-space speed of the horse, carriage or wheels. Parallax is an artistic layer, not a force moving the carriage.
+- The road/journey set should include sufficient horizontal space to show the full horse, shafts, wheels and carriage in at least one establishing shot. If a close shot crops the horse, first establish the connection in a wide or medium shot.
+- For uneven ground, keep hoof/wheel contacts on the terrain profile and use restrained body pitch/bob; never let the carriage float over a ridge.
+- Reserve a subtitle-safe band near the bottom that does not obscure the primary contact points or the vehicle hitch; adapt for vertical crops.

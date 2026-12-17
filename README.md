@@ -19,6 +19,10 @@ follow the story, wide-medium-close coverage, name and act cards, and a storytel
   construction and locked descriptions for the cast (Liu Bei, Guan Yu, Zhang Fei and more).
 - [`references/stage-library.md`](skills/three-kingdoms-shadow/references/stage-library.md): the
   stage, sampled palette, light moods, reusable sets, battle staging and graphics.
+- [`references/motion-physics.md`](skills/three-kingdoms-shadow/references/motion-physics.md):
+  causal puppet physics: motion contracts, horse-and-carriage rig, wheel rolling, validation gates.
+- [`references/caption-design.md`](skills/three-kingdoms-shadow/references/caption-design.md):
+  caption presets (Imperial Chronicle, Traditional Scroll, Minimal Cinematic), timing, 9:16 and QA.
 
 ## Install
 

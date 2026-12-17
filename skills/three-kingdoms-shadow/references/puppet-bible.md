@@ -84,3 +84,12 @@ prompts, and reuse the same reference sheet for every shot.
 - No 3D rotation of a puppet, no lip sync, no blinking.
 - No modern objects or shapes (caps that read as baseball caps, zippers, glasses).
 - No copying of any specific film, TV, game or other channel's character designs.
+
+
+## Motion-compatible puppet construction (V2 addition)
+- Assign a stable puppet ID and local pivot coordinates for neck, shoulders, elbows, wrists, hips, knees and ankles. Keep appearance and locked descriptions unchanged.
+- Maintain separate draw order for body, limbs, rods, mounts and carried props; pivot transformations must not detach a hand from its rod or a rider from the saddle.
+- For walking, use planted-foot contact intervals and a short recovery arc. Stylized gliding is acceptable only when the feet do not visibly skate relative to the stage.
+- Horses require shoulder/hip/hoof pivots, a consistent gait cycle, and explicit harness attachment anchors; a horse and carriage must never be animated as unrelated sprites.
+- Props that are grasped, pushed, pulled, worn or ridden inherit the appropriate attachment transform, unless a deliberate release is shown.
+- Preserve flat 2D silhouette, side/three-quarter profile, visible control rods and unanimated faces.

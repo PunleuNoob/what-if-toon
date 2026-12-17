@@ -355,11 +355,32 @@ export function campfire(x, y, T = 0, s = 1) {
     panel('M -50,-10 C -60,-80 -20,-110 -10,-170 C 10,-120 30,-140 30,-190 C 60,-120 70,-60 50,-10 Z', '#FF9A3D', null, { line: 3 }) +
     panel('M -20,-10 C -26,-60 0,-80 6,-120 C 20,-80 34,-60 20,-10 Z', '#FFD27A', null, { line: 2 }) + `</g></g>`;
 }
-export function caption(text, mood = 'amber') {
-  const w = Math.min(1500, text.length * 22 + 160);
-  return `<g transform="translate(${960 - w / 2},${1080 - 120})"><rect width="${w}" height="84" rx="6" fill="#2B1A0E" fill-opacity=".92" stroke="${GOLD}" stroke-width="2.5"/><rect x="5" y="5" width="${w - 10}" height="74" rx="4" fill="none" stroke="${GOLD}" stroke-width="1" opacity=".5"/>` +
-    `<rect x="22" y="20" width="44" height="44" rx="5" fill="${GOLD}" opacity=".9"/><text x="44" y="53" text-anchor="middle" font-family="'Noto Serif SC', serif" font-weight="700" font-size="32" fill="#2B1A0E">说</text>` +
-    `<text x="88" y="56" font-family="'Cormorant Garamond', serif" font-weight="600" font-size="46" fill="#F7E7B0">${text}</text></g>`;
+// Captions follow skills/three-kingdoms-shadow/references/caption-design.md (Imperial Chronicle):
+// ivory text on ~90% wood, ≥44 px, ≤2 lines of ≤52 chars, seal in its own column, ≥60 px from the
+// bottom edge. `op` (0–1) drives the 120–200 ms fade; `bottom` lifts it clear of feet or a hitch.
+export const CAPTION_IVORY = '#F3E4C5';
+export function wrapCaption(text, max = 52) {
+  if (text.length <= max) return [text];
+  const words = text.split(' ');
+  let best = null;
+  for (let k = 1; k < words.length; k++) {
+    const a = words.slice(0, k).join(' '), b = words.slice(k).join(' ');
+    if (a.length > max || b.length > max) continue;
+    const d = Math.abs(a.length - b.length);
+    if (!best || d < best.d) best = { d, l: [a, b] };
+  }
+  if (!best) throw new Error(`caption too long for 2 lines of ${max}: "${text}"`);
+  return best.l;
+}
+export function caption(text, mood = 'amber', { op = 1, bottom = 60, size = 46, W = 1920, H = 1080 } = {}) {
+  const lines = wrapCaption(text), lh = Math.round(size * 1.22), pad = 20, seal = 44, gap = 22;
+  const tw = Math.max(...lines.map((l) => l.length)) * size * 0.43;
+  const w = Math.min(W - 120, pad + seal + gap + tw + pad + 10), h = pad * 2 + lh * lines.length - (lh - size) + 6;
+  const x = (W - w) / 2, y = H - bottom - h;
+  const tx = pad + seal + gap;
+  return `<g transform="translate(${x},${y})" opacity="${op}"><rect width="${w}" height="${h}" rx="6" fill="#2B1A0E" fill-opacity=".9" stroke="${GOLD}" stroke-width="2"/><rect x="5" y="5" width="${w - 10}" height="${h - 10}" rx="4" fill="none" stroke="${GOLD}" stroke-width="1" opacity=".5"/>` +
+    `<rect x="${pad}" y="${(h - seal) / 2}" width="${seal}" height="${seal}" rx="5" fill="${GOLD}" opacity=".9"/><text x="${pad + seal / 2}" y="${h / 2 + 11}" text-anchor="middle" font-family="'Noto Serif SC', serif" font-weight="700" font-size="32" fill="#2B1A0E">说</text>` +
+    lines.map((l, k) => `<text x="${tx}" y="${pad + size * 0.86 + 3 + k * lh}" font-family="'Cormorant Garamond', serif" font-weight="600" font-size="${size}" fill="${CAPTION_IVORY}">${l}</text>`).join('') + `</g>`;
 }
 export function nameCard(c, x, y, s = 1) {
   const zh = c.zh;

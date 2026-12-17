@@ -28,7 +28,7 @@ export function oath(t = OATH_DUR) {
   b += puppet(liuBei, { x: 1080, y: 900 + Math.sin(t * 2.1 + 2) * 2, s: 0.9, pose: pc(0.2), hold: 'cup' });
   b += petals(t, 50);
   const z = 1.22 + 0.1 * Math.min(1, t / OATH_DUR);
-  return svg(b, 'oath', { z, cx: 800, cy: 500 }, t > 2.2 ? caption('“Not born on the same day, we will die on the same day.”') : '');
+  return svg(b, 'oath', { z, cx: 800, cy: 500 }, t > 2.2 ? caption('“Not born on the same day, we will die on the same day.”', 'oath', { op: Math.min(1, (t - 2.2) / 0.16) }) : '');
 }
 
 export function closeup() {

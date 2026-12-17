@@ -15,9 +15,13 @@ story's culture, holds up over long episodes, scales to armies and battles, and 
 history-animation channels. It keeps that test's best idea, **lighting moods**, and fixes the
 first test episode's weak points: figures too small, one monotone amber, no close-ups.
 
-Read `references/puppet-bible.md` before designing or prompting any character, and
-`references/stage-library.md` before building any set, battle or graphic. Repeat their locked
-descriptions verbatim in every image/video prompt so puppets stay identical across shots.
+Read before working:
+- `references/puppet-bible.md` before designing or prompting any character;
+- `references/stage-library.md` before building any set, battle or graphic;
+- `references/motion-physics.md` before animating anything that moves (walks, horses, carts, props);
+- `references/caption-design.md` before placing any caption or on-screen text.
+
+Repeat the locked descriptions verbatim in every image/video prompt so puppets stay identical across shots.
 
 ## Workflow
 
@@ -29,7 +33,9 @@ descriptions verbatim in every image/video prompt so puppets stay identical acro
 3. **Shot list**: table `# | time | narration | shot size | puppets + action | stage/set | light mood | caption/card | SFX`.
    Every scene gets at least one wide shot, one medium shot and one close-up (see *Shot grammar*).
 4. **Puppets and sets**: build or prompt from the bibles; reuse, never redesign mid-series.
-5. **Keyframes → motion**: puppets move like puppets (see *Motion rules*). Code-drawn (SVG + Playwright,
+5. **Keyframes → motion**: write a **motion contract** for every moving object first (driver,
+   attachments, path, ground contacts, speed; see `references/motion-physics.md`), then animate.
+   Puppets move like puppets (see *Motion rules*). Code-drawn (SVG + Playwright,
    as in `pebble/`) or image-to-video tools both work; keep the same reference sheet every time.
    The code puppets live in `lantern/` of the what-if-toon repo (`lantern.mjs`: rig, cast, stage, cards).
 6. **Narration**: one continuous storyteller track (see *Sound*). Named characters may get short
@@ -80,7 +86,12 @@ Shadow theater is staged side-on, so the camera does the work. Mix sizes in ever
 - Puppets are **flat** and always in profile or ¾ profile; they turn around by flipping, with a quick
   1–2-frame squash, never by rotating in 3D.
 - Joints (shoulder, elbow, wrist, hip, knee, neck) are pinned: limbs swing on arcs with a slight lag
-  and overshoot, like a rod pulling them. Walks are a sliding glide with a gentle bob and leg swing.
+  and overshoot, like a rod pulling them. Walks are a stylized glide with a gentle bob and leg
+  swing, but the planted foot must not visibly skate.
+- **Causal physics**: nothing moves without a driver. Carts and carriages are pulled by a visible
+  (or already established) horse or person, stay hitched, and their wheels turn by distance / radius.
+  Held props follow the hand; riders follow the mount. Full rules and validation gates:
+  `references/motion-physics.md`.
 - Faces do not animate. Emotion comes from **posture** (head tilt, bow, arm thrust), **light**
   (flare, dimming, color shift) and **shadow** (a puppet's shadow growing huge behind it = menace).
 - Puppets may press closer to the screen (sharp, bright) or drift back (softer, larger, dimmer
@@ -105,9 +116,13 @@ Full values in `references/stage-library.md`.
 
 ## On-screen text
 
-- **Captions**: bottom center in a dark wood frame `#2B1A0E` with a thin gold border `#C9A24A`,
-  serif text (Cormorant Garamond SemiBold or similar) at **≥ 44 px on 1080p**, max 2 lines,
-  with the 说 seal icon on the left. Line length ≤ 52 characters.
+- **Captions** (default preset *Imperial Chronicle*): bottom center in a dark wood frame `#2B1A0E`
+  at ~90% opacity with a thin gold border `#C9A24A`, warm ivory text `#F3E4C5` in Cormorant Garamond
+  SemiBold at **≥ 44 px on 1080p**, max 2 lines of ≤ 52 characters, the 说 seal on the left in its
+  own reserved width. At least 60 px from the bottom edge; never over the hero's feet, wheels or
+  hitch. Fade 120–200 ms; no bounce or karaoke. Cue to spoken phrases (1–6 s each).
+  Alternatives (*Traditional Scroll*, *Minimal Cinematic*), 9:16 layout and QA:
+  `references/caption-design.md`.
 - **Act cards**: lower-left wooden plaque, small italic "Act I" above a large title.
 - **Name cards**: red seal stamp with the Chinese name + English name and role beside it.
 - **Map cards**: parchment, ink rivers, red seal for the protagonist's side, black for enemies.
@@ -144,7 +159,10 @@ Warriors*, *Total War*), or film/TV costume designs.
 - [ ] Each scene has wide + medium + close-up; no wide shot held > 8 s
 - [ ] Puppets match `puppet-bible.md` (colors, face paint, headgear, weapon) in every shot
 - [ ] Light mood changes follow the story beats
-- [ ] Captions readable on a phone (≥ 44 px, ≤ 2 lines)
+- [ ] Captions readable on a phone (≥ 44 px, ≤ 2 lines), ≥ 60 px from the edge, checked in all
+      light moods and in the 9:16 crop; Chinese glyphs present in the font (no silent fallback)
+- [ ] Every moving object passes the motion gates in `motion-physics.md` (causality, connection,
+      rolling, contact, continuity, puppet style) on start / ¼ / ½ / ¾ / end frames
 - [ ] Novel-vs-history flagged where it matters
 - [ ] Narration −14 LUFS mix, music ducked, SFX on entrances, cards and impacts
 - [ ] Ending hooks the next episode; 9:16 Short cut exported
