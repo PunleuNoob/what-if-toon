@@ -1,10 +1,19 @@
 {
   "name": "what-if-toon",
-  "version": "0.1.0",
-  "description": "Plan, write and generate \"What if you could…\" second-person animated story videos in the Pebble house style.",
+  "version": "0.2.0",
+  "description": "Animated-video house styles: \"What if you could…\" stories in the Pebble style, and Three Kingdoms episodes in the Lantern shadow-puppet style.",
   "author": {
     "name": "PunleuNoob"
   },
   "repository": "https://github.com/PunleuNoob/what-if-toon",
-  "keywords": ["video", "animation", "what-if", "storytelling", "youtube"]
+  "keywords": [
+    "video",
+    "animation",
+    "what-if",
+    "storytelling",
+    "youtube",
+    "three-kingdoms",
+    "shadow-puppet",
+    "history"
+  ]
 }

@@ -9,6 +9,17 @@ gadget-screen graphics and sound effects on every beat.
 - [`skills/what-if-toon/references/character-bible.md`](skills/what-if-toon/references/character-bible.md):
   the hero, recurring cast, expression sheet and set palettes. Edit it to change the look.
 
+A second skill, **three-kingdoms-shadow**, retells the Three Kingdoms in the house style
+**Lantern**: backlit Chinese shadow puppets on a glowing paper screen, with light moods that
+follow the story, wide-medium-close coverage, name and act cards, and a storyteller narrator.
+
+- [`skills/three-kingdoms-shadow/SKILL.md`](skills/three-kingdoms-shadow/SKILL.md): workflow,
+  story rules, shot grammar, puppet motion, light moods, text, sound, thumbnail and checklist.
+- [`references/puppet-bible.md`](skills/three-kingdoms-shadow/references/puppet-bible.md): puppet
+  construction and locked descriptions for the cast (Liu Bei, Guan Yu, Zhang Fei and more).
+- [`references/stage-library.md`](skills/three-kingdoms-shadow/references/stage-library.md): the
+  stage, sampled palette, light moods, reusable sets, battle staging and graphics.
+
 ## Install
 
 In Claude Code (this repository is private, so your GitHub account needs access):

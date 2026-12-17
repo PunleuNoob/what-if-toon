@@ -1,0 +1,149 @@
+---
+name: three-kingdoms-shadow
+description: Plan, write and produce Three Kingdoms (Romance of the Three Kingdoms) history episodes in the house style "Lantern", a backlit Chinese shadow-puppet theater on a glowing paper screen. Use when the user asks for a Three Kingdoms episode, chapter script, shot list, puppet or set design, keyframe or video prompts, narration, thumbnail, or any video "in the shadow-puppet style" or "in the Lantern style", including other Chinese history and legend stories told this way.
+---
+
+# Three Kingdoms — house style "Lantern"
+
+A narrated retelling of the Three Kingdoms performed as **shadow-puppet theater (皮影戏)**: flat,
+finely carved puppets on rods, pressed against a paper screen lit from behind by a warm lamp.
+The art form's origin legends go back to the Han dynasty, the era where this story begins, so the
+look itself tells viewers "an old Chinese tale is being performed for you".
+
+This style was chosen over the ink-and-paper-cutout test (Dec 2026) because it is rooted in the
+story's culture, holds up over long episodes, scales to armies and battles, and stands out among
+history-animation channels. It keeps that test's best idea, **lighting moods**, and fixes the
+first test episode's weak points: figures too small, one monotone amber, no close-ups.
+
+Read `references/puppet-bible.md` before designing or prompting any character, and
+`references/stage-library.md` before building any set, battle or graphic. Repeat their locked
+descriptions verbatim in every image/video prompt so puppets stay identical across shots.
+
+## Workflow
+
+1. **Chapter pick**: one episode covers one novel chapter or one self-contained arc
+   (e.g. Ch. 1 The Peach Garden Oath). Note where the novel (*Romance*, 14th c.) differs from the
+   history (*Records of the Three Kingdoms*, 3rd c.); see *Story rules*.
+2. **Script**: third person, past tense, storyteller voice. ~140 words/min. A 10-min
+   episode ≈ 1,400 words ≈ 120–160 shots (longer holds than a What-If video: 3–6 s).
+3. **Shot list**: table `# | time | narration | shot size | puppets + action | stage/set | light mood | caption/card | SFX`.
+   Every scene gets at least one wide shot, one medium shot and one close-up (see *Shot grammar*).
+4. **Puppets and sets**: build or prompt from the bibles; reuse, never redesign mid-series.
+5. **Keyframes → motion**: puppets move like puppets (see *Motion rules*). Code-drawn (SVG + Playwright,
+   as in `pebble/`) or image-to-video tools both work; keep the same reference sheet every time.
+6. **Narration**: one continuous storyteller track (see *Sound*). Named characters may get short
+   voiced lines, always introduced by the narrator.
+7. **Assemble**: cut to the narration; captions, act cards, map cards, SFX, music. 16:9 1080p,
+   plus a 9:16 Short of the episode's strongest 30–45 s moment.
+8. **Thumbnail** (see *Thumbnail formula*).
+
+Tool-agnostic. If vidIQ / ElevenLabs / Runway / Remotion tools are available, use them; always
+quote credit costs and wait for a yes before spending.
+
+## Story rules
+
+- **Cold open (0:00–0:20)**: the episode's most dramatic image first (the oath, a duel, a fire),
+  one line of narration, then the title card. Promise what the viewer will see.
+- **Three acts per episode**, each opened by an act card ("Act I — An Empire Cracks").
+  Act I: the world and the problem. Act II: the heroes act; things escalate. Act III: the payoff
+  plus a hook into the next episode ("But in the capital, a eunuch was already plotting…").
+- **One clear protagonist per scene.** Introduce every named character with a *name card* the first
+  time (name in English + Chinese characters + one-word role: "Zhang Fei 张飞 — the butcher").
+  Never more than three new names in one minute.
+- **Novel vs. history**: when the famous version is from the novel, say so in one light line
+  ("Legend says…", "In the novel…"). Never present invented details as fact.
+- **Numbers on screen**: armies, distances and years appear as cards, rounded ("about 360,000").
+- Explain old terms in passing (li ≈ 400–500 m; "Son of Heaven" = the Emperor).
+
+## Shot grammar
+
+Shadow theater is staged side-on, so the camera does the work. Mix sizes in every scene:
+
+| Size | Framing | Use |
+|---|---|---|
+| **Stage wide** | Whole screen, puppets ≈ 25% of frame height, glowing sky above | Establish place, crowds, armies, journeys |
+| **Medium** | Puppets ≈ 55–65% of frame height, cut at the knees | Conversations, oaths, arguments (default) |
+| **Close-up** | Head + shoulders fill 70% of height; carving and painted face readable | Emotion, decisions, reveals, every named-character intro |
+| **Insert** | A prop alone: seal, spear, sword, letter, wine jar | Plot objects, weapons, "this matters" beats |
+| **Map card** | Parchment map of the Han provinces, armies as puppet tokens/dots | Campaigns, distances, who is where |
+
+- Default hold 3–6 s; action and battle beats 1–2 s.
+- Camera moves are slow and smooth: push-in for tension, truck sideways for journeys, rack focus
+  between puppet and its shadow. Never handheld shake except impacts (≤ 0.3 s).
+- **Rule of the rod**: control rods stay visible in wide and medium shots (it's the signature);
+  in close-ups they may leave frame.
+- **On a phone the hero must be readable**: no scene stays wide for more than ~8 s of narration.
+
+## Motion rules (puppet physics)
+
+- Puppets are **flat** and always in profile or ¾ profile; they turn around by flipping, with a quick
+  1–2-frame squash, never by rotating in 3D.
+- Joints (shoulder, elbow, wrist, hip, knee, neck) are pinned: limbs swing on arcs with a slight lag
+  and overshoot, like a rod pulling them. Walks are a sliding glide with a gentle bob and leg swing.
+- Faces do not animate. Emotion comes from **posture** (head tilt, bow, arm thrust), **light**
+  (flare, dimming, color shift) and **shadow** (a puppet's shadow growing huge behind it = menace).
+- Puppets may press closer to the screen (sharp, bright) or drift back (softer, larger, dimmer
+  shadow); use this for focus and for ghosts, memories and dreams.
+- Transitions: **ink bloom** (dark ink spreads over the screen and clears on the next scene) for
+  scene changes; **lamp blow-out** (screen goes dark, relit) for deaths or time skips;
+  **screen slide** (the next painted backdrop slides in) for journeys.
+
+## Light moods (the color system)
+
+One lamp behind the screen sets the mood. Change it with the story, never at random.
+Full values in `references/stage-library.md`.
+
+| Mood | Lamp | Use |
+|---|---|---|
+| **Amber** (default) | warm gold glow, sepia screen | Everyday life, travel, narration |
+| **Court** | pale gold with cold edges, lattice shadows | Palace, eunuchs, intrigue |
+| **Night** | deep indigo screen, small warm lanterns | Plots, escapes, camps |
+| **Fire** | red-orange flicker, smoke shadows | Battles, rebellion, burning cities |
+| **Omen** | sickly green-grey, slow pulse | Portents, plague, the dying dynasty |
+| **Oath / triumph** | bright white-gold bloom, peach petals | Vows, victories, heroes' big moments |
+
+## On-screen text
+
+- **Captions**: bottom center in a dark wood frame `#2B1A0E` with a thin gold border `#C9A24A`,
+  serif text (Cormorant Garamond SemiBold or similar) at **≥ 44 px on 1080p**, max 2 lines,
+  with the 说 seal icon on the left. Line length ≤ 52 characters.
+- **Act cards**: lower-left wooden plaque, small italic "Act I" above a large title.
+- **Name cards**: red seal stamp with the Chinese name + English name and role beside it.
+- **Map cards**: parchment, ink rivers, red seal for the protagonist's side, black for enemies.
+
+## Sound
+
+- **Narrator**: calm, warm, older storyteller; measured (~140 wpm); pauses before reveals.
+- **Music**: Chinese traditional palette, kept original: guzheng and pipa plucks, erhu for
+  sorrow, dizi flute for journeys, large drums (tanggu) and gongs for war. Duck 10 dB under voice.
+- **SFX**: rod clicks and paper rustle on puppet entrances, wood clacks (bangzi) on act cards,
+  gong on deaths and big reveals, crowd murmur for armies, horse whinnies, steel rings for weapons,
+  lamp whoosh on blow-out transitions.
+- Loudness −14 LUFS, peaks ≤ −1 dBTP.
+
+## Thumbnail formula
+
+- One hero puppet in close-up, 60% of the frame, against a strong lamp glow (light mood of the
+  episode); its shadow enlarged behind it for drama.
+- 2–4 words in bold serif, cream with dark outline, one key word in seal red `#B3261E`.
+  ("THE OATH THAT SHOOK CHINA", "3 BROTHERS. 1 VOW.")
+- A red seal stamp with the episode number in a corner. No clutter, no third face.
+
+## Originality
+
+Shadow puppetry is a public folk art; the *Romance of the Three Kingdoms* is public domain. Keep
+everything else ours: our own puppet carvings, our palette and stage frame, our captions and music.
+Do not copy another channel's puppets, layouts or title graphics, game art (e.g. *Dynasty
+Warriors*, *Total War*), or film/TV costume designs.
+
+## Checklist before delivery
+
+- [ ] Cold open shows the episode's biggest image in the first 5 s
+- [ ] Every named character has a name card on first appearance; ≤ 3 new names per minute
+- [ ] Each scene has wide + medium + close-up; no wide shot held > 8 s
+- [ ] Puppets match `puppet-bible.md` (colors, face paint, headgear, weapon) in every shot
+- [ ] Light mood changes follow the story beats
+- [ ] Captions readable on a phone (≥ 44 px, ≤ 2 lines)
+- [ ] Novel-vs-history flagged where it matters
+- [ ] Narration −14 LUFS mix, music ducked, SFX on entrances, cards and impacts
+- [ ] Ending hooks the next episode; 9:16 Short cut exported

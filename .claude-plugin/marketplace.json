@@ -1,7 +1,7 @@
 {
   "name": "what-if-toon",
   "metadata": {
-    "description": "House-style skill for \"What if you could…\" animated story videos."
+    "description": "House-style skills for animated story videos: What-If (Pebble) and Three Kingdoms (Lantern)."
   },
   "owner": {
     "name": "PunleuNoob"
@@ -9,7 +9,7 @@
   "plugins": [
     {
       "name": "what-if-toon",
-      "description": "Plan, write and generate What-If animated story videos in the Pebble house style.",
+      "description": "What-If animated stories in the Pebble style and Three Kingdoms episodes in the Lantern shadow-puppet style.",
       "source": "./",
       "category": "productivity"
     }

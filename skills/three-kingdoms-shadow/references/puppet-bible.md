@@ -1,0 +1,86 @@
+# Puppet bible — "Lantern" style
+
+Source of truth for every puppet. Copy each **Locked description** verbatim into image/video
+prompts, and reuse the same reference sheet for every shot.
+
+## Construction (all puppets)
+
+- Flat translucent dyed-leather look: colored panels with **fine carved openwork** (dots, scales,
+  cloud scrolls, lattice) that let lamp light through; thin dark outline `#1E1208`.
+- Proportions: head ≈ 1/6 of height; long torso; slim limbs. Profile or ¾ profile only.
+- Joints pinned with small round rivets (shoulder, elbow, wrist, hip, knee, neck); visible thin
+  control rods from the neck and both hands down out of frame.
+- Faces follow **Chinese opera face-paint color logic** (a convention, not a copy of any production):
+  red = loyalty and courage, black = fierce honesty, white = cunning, gold = gods/emperors,
+  plain skin = ordinary or gentle people.
+- Faces don't animate. Each named puppet has 2–3 **swappable heads** at most (calm, angry/shouting,
+  wounded/dying), used sparingly for key beats.
+- Ground rule: puppets stand on the stage strip; feet never float or sink into it.
+
+## Main cast (Episode 1 onward)
+
+### Liu Bei 刘备 — the humble heir
+- **Locked description**: shadow puppet, calm pale-skin face with a long thin black beard and
+  serene almond eye, scholar's black cap with two side flaps, long cream-white robe `#E8DCC0` with
+  fine cloud-scroll carving, sage-green sash `#6F8A5A`, very long arms reaching past the knees,
+  holds a pair of twin swords at his side in battle.
+- Personality in posture: upright, slight forward bow when speaking; open palms.
+
+### Guan Yu 关羽 — the loyal one
+- **Locked description**: shadow puppet, deep red face `#A3261C` with long flowing black beard to the
+  chest, narrow phoenix eyes, green headscarf `#2F6B3E`, green battle robe over carved scale armor,
+  tall; carries the Green Dragon Crescent Blade (long polearm with a curved blade and a dragon head).
+- Posture: very still, chin raised, one hand stroking the beard.
+
+### Zhang Fei 张飞 — the fierce one
+- **Locked description**: shadow puppet, black-and-white painted fierce face with round staring eyes
+  and bristling black whiskers, black leopard-pattern headband, dark armor `#2A2420` with carved
+  scale openwork, broad shoulders and barrel chest; carries the Serpent Spear (long spear with a
+  wavy snake blade).
+- Posture: leans forward, arms wide, stomps; the most rod movement of anyone.
+
+### Zhang Jue 张角 — leader of the Yellow Turbans
+- **Locked description**: shadow puppet, gaunt plain face with a thin grey beard, yellow headscarf
+  `#D9A520`, yellow Daoist robe with carved talisman symbols, holds a nine-section staff topped with
+  a gourd.
+
+### Emperor Ling 汉灵帝
+- **Locked description**: shadow puppet, gold-painted face, imperial mianguan crown with bead
+  strings in front, black-and-gold robe with carved dragons, seated on a stepped throne.
+
+### Zhang Rang 张让 — chief eunuch (leader of the Ten Attendants)
+- **Locked description**: shadow puppet, white-painted smooth beardless face with a thin smile, tall
+  black court hat, plum-purple robe `#5B2B4A` with lattice carving, long sleeves hiding the hands.
+
+### Cao Cao 曹操 (first appears Ch. 1)
+- **Locked description**: shadow puppet, white-painted face with sharp eyes and a short black
+  moustache and goatee, black lacquered helmet with a red plume, red cloak `#8C1F1F` over dark
+  armor with carved cloud scrolls.
+
+### Lu Zhi 卢植 — Liu Bei's teacher
+- **Locked description**: shadow puppet, plain face with a white beard, official's black cap,
+  dark blue robe `#2F3E5C`.
+
+## Later principals (design now, introduce when they appear)
+
+| Character | Face | Signature |
+|---|---|---|
+| Dong Zhuo 董卓 | white, heavy jowls | huge belly, gold armor, black-and-red robes |
+| Lu Bu 吕布 | plain heroic face | pheasant-feather crown with two long plumes, Sky Piercer halberd, red horse Red Hare |
+| Zhuge Liang 诸葛亮 | plain, calm | scholar's cap, white crane-feather fan, light blue-grey robe |
+| Zhao Yun 赵云 | plain, young | white armor and cloak, silver spear, white horse |
+| Sun Jian / Sun Quan 孙坚/孙权 | plain / purple-tinted beard | red-and-gold Wu armor; Sun Quan with green eyes per legend |
+| Yuan Shao 袁绍 | plain, haughty | gold armor, banner bearers behind |
+
+## Extras
+
+- **Peasants**: undyed tan cut-out `#B59863` with simple carving, topknots; 6 variants, recolor only.
+- **Yellow Turbans**: same bodies + yellow headscarves `#D9A520`; used in crowds of 30–300.
+- **Han soldiers**: red-brown armor `#7A2E1E`, spears; **eunuchs**: purple and black court robes.
+- Horses: carved flat horses on two rods, chestnut `#8A5A3B` or dark `#2A2420`; riders are separate pieces.
+
+## Never
+
+- No 3D rotation of a puppet, no lip sync, no blinking.
+- No modern objects or shapes (caps that read as baseball caps, zippers, glasses).
+- No copying of any specific film, TV, game or other channel's character designs.
