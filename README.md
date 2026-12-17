@@ -1,15 +1,6 @@
 # what-if-toon
 
-A Claude Code skill for making "What if you could…" animated story videos in an original house
-style, **Pebble**: 2D toon characters on bright 3D sets, eye-driven acting, cuts every 1–3 seconds,
-gadget-screen graphics and sound effects on every beat.
-
-- [`skills/what-if-toon/SKILL.md`](skills/what-if-toon/SKILL.md): workflow, story structure,
-  pacing, overlays, sound, prompt templates, thumbnail formula and a quality checklist.
-- [`skills/what-if-toon/references/character-bible.md`](skills/what-if-toon/references/character-bible.md):
-  the hero, recurring cast, expression sheet and set palettes. Edit it to change the look.
-
-A second skill, **three-kingdoms-shadow**, retells the Three Kingdoms in the house style
+A Claude Code plugin with one skill, **three-kingdoms-shadow**, which retells the Three Kingdoms in the house style
 **Lantern**: backlit Chinese shadow puppets on a glowing paper screen, with light moods that
 follow the story, wide-medium-close coverage, name and act cards, and a storyteller narrator.
 
@@ -35,12 +26,13 @@ In Claude Code (this repository is private, so your GitHub account needs access)
 /plugin install what-if-toon@what-if-toon
 ```
 
-Or copy `skills/what-if-toon` into `~/.claude/skills/`.
+Or copy `skills/three-kingdoms-shadow` into `~/.claude/skills/`.
 
-Then ask for a video, for example: "Make a What-If video: what if you could pause time for
-10 seconds a day?"
+Then ask for an episode, for example: "Make a Three Kingdoms episode on the Peach Garden Oath."
 
-## Code-drawn keyframes (`pebble/`)
+## Code-drawn keyframes (`pebble/`, legacy)
+
+The What-If skill has been removed; the Pebble code and its test below are kept for reference.
 
 The Pebble cast is drawn in code (`pebble/pebble.mjs`), so every character looks identical in
 every shot; expressions and poses are parameters. `pebble/shots.mjs` composes scenes.
