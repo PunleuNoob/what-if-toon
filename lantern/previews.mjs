@@ -2,7 +2,7 @@
 // (rods, rivets, pivots, QA overlays). NOT episode frames: every sheet carries a "Design preview"
 // plaque so it can never be cut into a video by mistake. Rendered in Traditional Theater mode
 // so the rods show. Usage: node lantern/render.mjs --previews <outDir> [names]
-import { CAST, POSES, blendPose, puppet, stage, svg, INK, GOLD } from './lantern.mjs';
+import { CAST, POSES, GAITS, GAIT_ORDER, walkPose, blendPose, puppet, stage, svg, INK, GOLD } from './lantern.mjs';
 import { horse, carriage, CART_TYPES } from './mount.mjs';
 import { blossomTree, willowTree, pineTree, bamboo, TREE_FORMS, BLOOM } from './trees.mjs';
 import { walk } from './scenes.mjs';
@@ -87,4 +87,41 @@ export function posesSheet() {
   return svg(b, 'amber', null, plaque('Knee joint: stand, crouch, kneel, kowtow, sit'));
 }
 
-export const PREVIEWS = { 'poses-knees': posesSheet, 'carts-sheet': cartsSheet, 'cast-sheet': castSheet, 'mounts-sheet': mountsSheet, 'trees-peach': treesPeach, 'trees-species': treesSpecies, 'qa-walk-contacts': walkContacts };
+// Natural poses: greetings, moods, combat stances, ground poses, jumps and falls, all on the jointed knee.
+export function naturalSheet() {
+  let b = stage('amber', { strip: 2000, hills: false, lampY: 400 });
+  const R = [
+    [guanYu, [['salute', 'Salute 拱手'], ['bowGong', 'Bow 揖'], ['fightReady', 'Ready'], ['lunge', 'Lunge'], ['rage', 'Rage'], ['jump', 'Jump'], ['leap', 'Leap']]],
+    [liuBei, [['think', 'Think'], ['grief', 'Grief'], ['laugh', 'Laugh'], ['beckon', 'Beckon'], ['shade', 'Look afar'], ['handsBehind', 'Hands behind'], ['stagger', 'Wounded']]],
+    [zhangFei, [['squat', 'Squat'], ['sitCross', 'Cross-legged 盘腿'], ['sitGround', 'Sit on ground'], ['fallen', 'Fallen'], ['prone', 'Face down']]],
+  ];
+  const ys = [425, 735, 1036], y0s = [128, 450, 760];
+  R.forEach(([c, L], ri) => {
+    let inner = '';
+    const step = 1920 / L.length;
+    L.forEach(([pose], i) => { inner += puppet(c, { x: step * (i + 0.5) - 10, y: ys[ri], s: 0.37, pose, hold: null }); });
+    b += row(y0s[ri], ys[ri] + 4, inner) + shelf(ys[ri]);
+    L.forEach(([, name], i) => { b += label(step * (i + 0.5), ys[ri] + 30, name.replace(/([\u4e00-\u9fff]+)/, `<tspan font-family="'Noto Serif SC', serif" font-size="22">$1</tspan>`), 26); });
+  });
+  return svg(b, 'amber', null, plaque('Natural poses: greet, feel, fight, rest, fall'));
+}
+
+// Gaits, slow to fast: one frame each at a telling moment (contact for walks, mid-flight for runs).
+export function gaitsSheet() {
+  let b = stage('amber', { strip: 2000, hills: false, lampY: 400 });
+  const rows = [GAIT_ORDER.slice(0, 5), GAIT_ORDER.slice(5)];
+  const NAMES = { shuffle: 'Shuffle', sneak: 'Sneak', stroll: 'Stroll (slow)', walk: 'Walk', march: 'March', stomp: 'Stomp', brisk: 'Brisk (fast walk)', jog: 'Jog', run: 'Run', sprint: 'Sprint' };
+  [[0, 505], [525, 1000]].forEach(([y0, y], ri) => {
+    let inner = '';
+    rows[ri].forEach((k, i) => {
+      const g = GAITS[k], S = g.stride;
+      const d = g.pump ? 2 * S * ((g.duty + 0.5) / 2 + 0.5) : 2 * S * 0.53;   // runs: middle of a flight; walks: just after the far foot's contact
+      inner += puppet(liuBei, { x: 200 + i * 380, y, s: 0.54, pose: walkPose(d, k), hold: null });
+    });
+    b += row(y0, y + 4, inner) + shelf(y);
+    rows[ri].forEach((k, i) => { b += label(210 + i * 380, y + 34, NAMES[k], 28); });
+  });
+  return svg(b, 'amber', null, plaque('Gaits: shuffle to sprint (runs shown in flight)'));
+}
+
+export const PREVIEWS = { 'poses-natural': naturalSheet, 'gaits-sheet': gaitsSheet, 'poses-knees': posesSheet, 'carts-sheet': cartsSheet, 'cast-sheet': castSheet, 'mounts-sheet': mountsSheet, 'trees-peach': treesPeach, 'trees-species': treesSpecies, 'qa-walk-contacts': walkContacts };

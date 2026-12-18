@@ -103,3 +103,48 @@ const roadStill = () => road(ROAD_DUR);
 // Story-scene tests only: correctly scaled, grounded, as they would appear in an episode.
 // Design previews (enlarged pieces, construction details, QA overlays) live in previews.mjs.
 export const SCENES = { 'test-oath-medium': oath, 'test-guanyu-closeup': closeup, 'test-court-wide': court, 'test-fire-rebellion': fire, 'test-road-horses': roadStill };
+
+// Gait ladder (QA motion test): nine gaits on three shelves, slowest to fastest, each moving at its own
+// cadence (cycles per second) so the faster ones overtake. Distance-driven feet: no skating at any speed.
+export const GAITS_DUR = 8;
+const LADDER = [
+  [['shuffle', 1.1, 'liuBei'], ['sneak', 0.7, 'zhangFei'], ['stroll', 0.8, 'guanYu']],
+  [['walk', 1.0, 'liuBei'], ['march', 1.0, 'guanYu'], ['brisk', 1.05, 'zhangFei']],
+  [['jog', 1.3, 'liuBei'], ['run', 1.45, 'guanYu'], ['sprint', 1.6, 'zhangFei']],
+];
+export function gaitLadder(t = GAITS_DUR) {
+  let b = stage('amber', { strip: 2000, hills: false, lampY: 400, t });
+  const ys = [400, 720, 1040], s = 0.3;
+  LADDER.forEach((row, ri) => {
+    const y = ys[ri];
+    b += `<rect x="-10" y="${y}" width="1940" height="44" fill="#7D582E" stroke="${INK}" stroke-width="2"/>`;
+    row.forEach(([k, cps, who], i) => {
+      const g = GAITS[k], c = CAST[who], kk = s * (c.height || 1), dur = 7.4;
+      const dist = cps * 2 * g.stride * (dur - 0.8);
+      const d = walkDistance(t - 0.3, { dur, dist, ease: 0.8, gait: k });
+      const x = 60 + i * 150 + kk * d;
+      b += puppet(c, { x, y, s, pose: walkPose(d, k), hold: null, rods: false });
+      b += `<text x="${x.toFixed(1)}" y="${y - 236}" text-anchor="middle" font-family="'Cormorant Garamond', serif" font-weight="700" font-size="26" fill="#2B1A0E">${k}</text>`;
+    });
+  });
+  return svg(b, 'amber');
+}
+
+// Pose flow (motion test): poses blended on the knee joint with rod lag (a key marked 'fall' eases in, k²). Liu Bei and Guan Yu greet,
+// bow and kneel; Zhang Fei squats, springs up, jumps, lands ready and staggers to the ground.
+export const POSES_DUR = 11;
+const poseTrack = (keys, t) => {
+  let i = 0; while (i < keys.length - 2 && t >= keys[i + 1][0]) i++;
+  const [t0, a] = keys[i], [t1, b, ease] = keys[i + 1], k = Math.max(0, Math.min(1, (t - t0) / Math.max(0.01, t1 - t0)));
+  return blendPose(a, b, ease === 'fall' ? k * k : rodEase(k));   // a fall accelerates (gravity); everything else follows the rod
+};
+export function poseFlow(t = POSES_DUR) {
+  let b = stage('amber', { strip: 2000, hills: true, lampX: 960, lampY: 300, t }) + blossomTree(1780, 900, 0.7, true, 2);
+  const lb = [[0, 'stand'], [0.6, 'stand'], [1.4, 'salute'], [2.4, 'salute'], [3.2, 'bowGong'], [4.4, 'bowGong'], [5.2, 'stand'], [6.0, 'think'], [7.4, 'think'], [8.2, 'laugh'], [9.6, 'laugh'], [10.4, 'beckon'], [11, 'beckon']];
+  const gy = [[0, 'stand'], [0.9, 'stand'], [1.7, 'salute'], [2.6, 'salute'], [3.6, 'kneel'], [5.4, 'kneel'], [6.4, 'stand'], [7.2, 'fightReady'], [8.4, 'fightReady'], [9.0, 'lunge'], [10.2, 'lunge'], [11, 'fightReady']];
+  const zf = [[0, 'squat'], [1.2, 'squat'], [2.0, 'stand'], [3.0, 'rage'], [4.2, 'rage'], [4.8, 'crouch'], [5.1, 'jump'], [5.5, 'crouch'], [5.9, 'fightReady'], [7.4, 'fightReady'], [8.2, 'stagger'], [9.2, 'stagger'], [9.9, 'fallen', 'fall'], [11, 'fallen']];
+  b += puppet(liuBei, { x: 520, y: 900, s: 0.58, pose: poseTrack(lb, t), hold: null });
+  b += puppet(guanYu, { x: 1020, y: 900, s: 0.58, pose: poseTrack(gy, t), hold: null, flip: true });
+  b += puppet(zhangFei, { x: 1440, y: 900, s: 0.58, pose: poseTrack(zf, t), hold: null, flip: true });
+  return svg(b, 'amber');
+}

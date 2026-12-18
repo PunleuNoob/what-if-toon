@@ -142,3 +142,55 @@ standing and appears as soon as the leg bends.
 The body drops until the lowest knee or boot sole rests on the floor (or the hips rest on `seatY`). The robe hem
 stops at the floor and, when the thigh comes forward, drapes over it. Kneel down or rise with
 `blendPose('stand', 'kneelBoth', k)`, so the knee bends through every frame.
+
+## Natural poses (`POSES` in `lantern/lantern.mjs`, preview sheet `poses-natural`)
+
+All are built on the jointed knee. Hand positions for new poses can be solved with `armTo([x, y])`
+(body frame, puppet units: neck at [0, −500], hips at [0, −250]).
+
+| Group | Pose | Use |
+|---|---|---|
+| Greeting | `salute` (拱手) | Cupped hands at the chest: meeting, thanks, taking leave |
+| | `bowGong` (揖) | Deep bow with cupped hands: to a superior, to a host |
+| | `beckon` | Calling someone over |
+| Feeling | `think` | Hand to chin, other arm across the waist: the strategist weighing a plan |
+| | `grief` | Weeping into the sleeves, head down |
+| | `laugh` | Head thrown back, hands on the belly |
+| | `rage` | Fist raised high, wide planted stance |
+| | `shade` | Hand shading the eyes, looking far off (scouts, a horizon) |
+| | `handsBehind` | Hands clasped behind: calm authority, pacing |
+| Fighting | `fightReady` | Knees soft, weight low, both hands up |
+| | `lunge` | Front knee over the foot, back leg long: a thrust or charge |
+| | `stagger` | Wounded, hand to the chest, knees giving |
+| Ground | `squat` | Heels down, at the campfire, inspecting tracks |
+| | `sitCross` (盘腿) | Cross-legged on a mat, informal |
+| | `sitGround` | Legs out, leaning back on the hands: exhausted after battle |
+| Air | `jump` | Knees tucked, `air: 90` (height above the floor) |
+| | `leap` | Striding over a gap, `air: 60` |
+| Lying | `fallen` | On the back (lean −90): the dead and the defeated |
+| | `prone` | Face down, arms out (lean 90) |
+
+Lying poses rest on the torso and head (the lowest point of the whole puppet goes to the floor), so a
+blend from `stagger` to `fallen` lowers the body through the fall. Use a gravity ease (k²) for falls and
+the rod ease for everything else.
+
+## Gaits (`GAITS` in `lantern/lantern.mjs`, preview sheet `gaits-sheet`)
+
+Every gait is driven by distance travelled, so a planted foot never slides. Slowest to fastest:
+
+| Gait | Step | Feel | Who |
+|---|---|---|---|
+| `shuffle` | 90 | Small steps, stooped | Eunuchs, the old, the exhausted |
+| `sneak` | 100 | Crouched (hips 34 lower), tiptoe, arms still | Assassins, night escapes |
+| `stroll` | 110 | Slow, upright, small arm swing | A garden, a scholar, a leisurely talk |
+| `walk` | 140 | Ordinary walk | Default |
+| `march` | 150 | High knee, upright, firm arm swing | Soldiers in step, parades |
+| `stomp` | 150 | Heavy, high lift, leaning in | Zhang Fei, anger |
+| `brisk` (`stride`) | 170 | Fast walk, long step | Heroes on a mission, urgency |
+| `jog` | 190 | Light run, short flight | Messengers, servants hurrying |
+| `run` | 240 | Running: bent pumping arms, flight 24% of the cycle | Fleeing, rushing to warn |
+| `sprint` | 290 | All-out, leaning 19°, flight 36% | A charge on foot, a race for life |
+
+Walking gaits always have a foot on the ground; `jog`, `run` and `sprint` leave the ground between
+steps, hitch the robe up (`hem`) so the legs show, and swing bent arms. Arms always swing opposite to
+the legs (near foot forward → near arm back).

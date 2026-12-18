@@ -209,6 +209,12 @@ quality gate → render**. A scene that fails any gate is not rendered.
   `sitStool` (with `seatY`) and `crouch` drop the body until the lowest knee or boot rests on the
   floor. The robe hem never passes through the floor, and on seated poses it drapes over the thigh.
   `blendPose('stand', 'kneelBoth', k)` bends the knee through, for kneeling down and rising.
+- **Natural poses and gaits**: greetings (`salute` 拱手, `bowGong`, `beckon`), feelings (`think`,
+  `grief`, `laugh`, `rage`, `shade`, `handsBehind`), fighting (`fightReady`, `lunge`, `stagger`),
+  ground (`squat`, `sitCross`, `sitGround`), air (`jump`, `leap`) and lying (`fallen`, `prone`). Gaits
+  from slow to fast: `shuffle`, `sneak`, `stroll`, `walk`, `march`, `stomp`, `brisk`, `jog`, `run`,
+  `sprint`. Pick the gait from the character and the moment, not one walk for everyone. Runs have
+  a flight phase and pumping arms; falls accelerate (k²). Tables in `references/puppet-bible.md`.
 - **Horses** (`lantern/mount.mjs`; gates in `node lantern/gates.mjs`):
   - **Standing.** The far legs stand a little off the near ones, so all four legs read in profile.
   - **Legs.** The walk is a lateral sequence (LH → LF → RH → RF, a quarter stride apart) and the trot

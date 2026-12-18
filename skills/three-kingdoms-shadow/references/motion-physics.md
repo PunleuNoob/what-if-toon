@@ -57,6 +57,25 @@ Run `node lantern/gates.mjs` for numeric proof over a full eased journey.
 10. **Teams:** every animal of a team plants its own hooves (zero skate) at the shared distance, out of step with its neighbours; the pole/shafts follow the hitched animals only.
 11. **Camera:** tracking has no jerk (≤ 1.2 px/frame² at the frame centre); shot sizes stay in range on hold frames (wide 25–40%, medium 55–65%, close-up 66–74%); the tracked subject never leaves a wide or medium frame.
 
+## Human gaits (gait quality gates)
+
+`walkPose(dist, gait)` drives the feet from distance travelled: a stance foot keeps one world x, the swing
+foot arcs to the next plant, the hips ride the stance leg (inverted pendulum). Runs (`duty` < 0.5) add a
+flight parabola, a dip as the landing leg loads (`comp`) and a heel kick in the swing. A swinging foot
+coming down in front also limits the hip height, so the hips settle onto it with no pop at heel strike.
+
+`node lantern/gates.mjs` checks every human gait over three cycles:
+
+| Check | Limit |
+|---|---|
+| Over-reach (hip → target ankle longer than the leg) | ≤ 0.5 units |
+| Pop (hip height change per unit travelled) | ≤ 2 |
+| Airborne share | walks 0%; jog / run / sprint 5–45% |
+| Arm phase at a near-foot contact | near arm behind the far arm |
+
+Cadence for natural speed (cycles of two steps per second): shuffle 1.1, sneak 0.7, stroll 0.8, walk 1.0,
+march 1.0, brisk 1.05, jog 1.3, run 1.45, sprint 1.6. Test clip: `node lantern/animate.mjs out.mp4 gaits`.
+
 ## Horse animation (gait quality gates)
 
 `node lantern/gates.mjs` also checks each animal's gait at steady speed over three strides:

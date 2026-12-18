@@ -1,6 +1,6 @@
 // Motion gates for every rig (motion-physics.md): measured over a full eased journey, never eyeballed.
 //   node lantern/gates.mjs            → table of all rigs; exit code 1 if any gate fails
-import { walkDistance, CAST } from './lantern.mjs';
+import { walkDistance, walkPose, GAITS, GAIT_ORDER, LEG, CAST } from './lantern.mjs';
 import { horse, carriage, CART_TYPES, ANIMALS } from './mount.mjs';
 
 const FPS = 30, DUR = 7, DIST = 2400;
@@ -88,5 +88,33 @@ function gaitQuality(kind, gait) {
 }
 console.log('');
 for (const [kind, gaits] of [['horse', ['walk', 'trot']], ['mule', ['walk']], ['ox', ['walk']]]) for (const g of gaits) ok = gaitQuality(kind, g) && ok;
+
+// Human gaits (puppet units, over 3 full cycles, 0.5-unit steps):
+//  - over-reach: hip → target ankle never longer than the leg (IK never has to clamp a planted foot)
+//  - pop: hip height never jumps more than 2 units per unit travelled (no snap at heel strike)
+//  - air: walks never leave the ground; jog/run/sprint have a flight phase of 5–45% of the cycle
+//  - arms: at a near-foot contact the near arm is behind the far arm (opposite to the legs)
+const REACH_H = 219.4;
+function humanGait(k) {
+  const g = GAITS[k], S = g.stride, R = { over: 0, pop: 0, air: 0, n: 0, arms: true }, fails = [];
+  let prev = null;
+  for (let d = 0; d <= 6 * S; d += 0.5) {
+    const P = walkPose(d, k), hipH = LEG.ankleY - LEG.hipY - P.bob;
+    P.feet.forEach(([fx, fy]) => { R.over = Math.max(R.over, Math.hypot(fx, hipH + fy) - REACH_H); });
+    if (prev != null) R.pop = Math.max(R.pop, Math.abs(P.bob - prev) / 0.5);
+    prev = P.bob; R.n++; if (P.air) R.air++;
+  }
+  const c = walkPose(2 * S * 2 + (g.pump ? 2 * S * (((g.duty + 0.5) / 2) - 0.5) : 0), k);   // near contact (walks) / flight before it (runs)
+  R.arms = c.arms[2] < c.arms[0];
+  const airShare = R.air / R.n;
+  if (R.over > 0.5) fails.push('over-reach');
+  if (R.pop > 2) fails.push('pop');
+  if (g.pump ? airShare < 0.05 || airShare > 0.45 : airShare > 0) fails.push('flight');
+  if (!R.arms) fails.push('arm phase');
+  console.log(`${fails.length ? 'FAIL' : 'PASS'}  ${(k + ' (human)').padEnd(26)} over-reach ${Math.max(0, R.over).toFixed(2)} · pop ${R.pop.toFixed(2)}/unit · airborne ${(airShare * 100).toFixed(0)}% · arms ${R.arms ? 'opposite' : 'WRONG'}${fails.length ? '  ← ' + fails.join(', ') : ''}`);
+  return !fails.length;
+}
+console.log('');
+for (const k of GAIT_ORDER) ok = humanGait(k) && ok;
 console.log(ok ? '\nAll gates pass.' : '\nSome gates FAIL.');
 if (!ok) process.exitCode = 1;
