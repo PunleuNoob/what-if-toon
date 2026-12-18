@@ -2,8 +2,8 @@
 // (rods, rivets, pivots, QA overlays). NOT episode frames: every sheet carries a "Design preview"
 // plaque so it can never be cut into a video by mistake. Rendered in Traditional Theater mode
 // so the rods show. Usage: node lantern/render.mjs --previews <outDir> [names]
-import { CAST, POSES, GAITS, GAIT_ORDER, walkPose, blendPose, puppet, stage, svg, INK, GOLD } from './lantern.mjs';
-import { horse, carriage, CART_TYPES } from './mount.mjs';
+import { CAST, POSES, GAITS, GAIT_ORDER, walkPose, blendPose, puppet, stage, svg, INK, GOLD, jumpPose, composePose, withEmotion, EMOTIONS } from './lantern.mjs';
+import { horse, carriage, CART_TYPES, RIDE } from './mount.mjs';
 import { blossomTree, willowTree, pineTree, bamboo, TREE_FORMS, BLOOM } from './trees.mjs';
 import { walk } from './scenes.mjs';
 const { liuBei, guanYu, zhangFei, zhangJue, emperorLing, zhangRang, caoCao, luZhi } = CAST;
@@ -124,4 +124,38 @@ export function gaitsSheet() {
   return svg(b, 'amber', null, plaque('Gaits: shuffle to sprint (runs shown in flight)'));
 }
 
-export const PREVIEWS = { 'poses-natural': naturalSheet, 'gaits-sheet': gaitsSheet, 'poses-knees': posesSheet, 'carts-sheet': cartsSheet, 'cast-sheet': castSheet, 'mounts-sheet': mountsSheet, 'trees-peach': treesPeach, 'trees-species': treesSpecies, 'qa-walk-contacts': walkContacts };
+
+// Jump and leap through their four phases: anticipation, takeoff, airborne (rising, apex), landing (reach, absorb), recover.
+export function jumpSheet() {
+  let b = stage('amber', { strip: 2000, hills: false, lampY: 400 });
+  const U = [[0.24, 'Anticipation'], [0.36, 'Takeoff'], [0.45, 'Rising'], [0.54, 'Apex'], [0.68, 'Falling'], [0.8, 'Landing'], [0.92, 'Recover']];
+  [[guanYu, 'jump', 0, 505], [zhangFei, 'leap', 525, 1000]].forEach(([c, apex, y0, y], ri) => {
+    let inner = '';
+    U.forEach(([u], i) => { inner += puppet(c, { x: 150 + i * 270, y, s: 0.5, pose: jumpPose(u, { apex }), hold: null }); });
+    b += row(y0, y + 4, inner) + shelf(y);
+    U.forEach(([, n], i) => { b += label(160 + i * 270, y + 34, (i ? '' : apex === 'jump' ? 'Jump · ' : 'Leap · ') + n, 26); });
+  });
+  return svg(b, 'amber', null, plaque('Jump and leap: anticipation, takeoff, airborne, landing'));
+}
+
+// The pose system: base × action × emotion. Row 1: one stance, five feelings. Row 2: the combinations.
+export function poseSystemSheet() {
+  let b = stage('amber', { strip: 2000, hills: false, lampY: 400 });
+  const E = Object.keys(EMOTIONS);
+  let inner = '';
+  inner += puppet(liuBei, { x: 160, y: 470, s: 0.46, pose: POSES.idle, hold: null });
+  E.forEach((e, i) => { inner += puppet(liuBei, { x: 160 + (i + 1) * 300, y: 470, s: 0.46, pose: composePose({ base: 'idle', emotion: e }), hold: null }); });
+  b += row(0, 474, inner) + shelf(470);
+  ['Idle (neutral)', ...E.map((e) => e[0].toUpperCase() + e.slice(1))].forEach((n, i) => { b += label(170 + i * 300, 504, n, 28); });
+  inner = '';
+  const S = GAITS.stride.stride;
+  inner += puppet(zhangFei, { x: 200, y: 990, s: 0.46, pose: walkPose(2 * S * 0.53, 'stride', 'stand', 'angry'), hold: null });
+  inner += puppet(liuBei, { x: 640, y: 990, s: 0.46, pose: composePose({ base: 'stand', action: 'think' }), hold: null });
+  inner += puppet(liuBei, { x: 1060, y: 990, s: 0.46, pose: composePose({ base: 'kneel', emotion: 'grieving' }), hold: null });
+  inner += horse('chestnut', { x: 1560, y: 990, s: 0.4, rider: guanYu, riderPose: withEmotion(RIDE, 'confident'), dist: 120, shadow: false });
+  b += row(520, 994, inner) + shelf(990);
+  [['Walking + Angry', 200], ['Standing + Thinking', 640], ['Kneeling + Grieving', 1060], ['Riding + Confident', 1560]].forEach(([n, x]) => { b += label(x, 1026, n, 28); });
+  return svg(b, 'amber', null, plaque('Pose system: base × action × emotion'));
+}
+
+export const PREVIEWS = { 'jump-phases': jumpSheet, 'pose-system': poseSystemSheet, 'poses-natural': naturalSheet, 'gaits-sheet': gaitsSheet, 'poses-knees': posesSheet, 'carts-sheet': cartsSheet, 'cast-sheet': castSheet, 'mounts-sheet': mountsSheet, 'trees-peach': treesPeach, 'trees-species': treesSpecies, 'qa-walk-contacts': walkContacts };

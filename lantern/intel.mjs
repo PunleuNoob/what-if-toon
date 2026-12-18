@@ -190,7 +190,7 @@ export function buildScene(plan, { s = 0.42, ground = 900, v = 205, cruise = 6.0
     if (memo.size > 4000) memo.clear();
     const tt = t - m.dt, d = D(tt), o = {};
     const headTurn = -8 * smoothstep((t - 7.2) / 1.4);
-    const svg = horse(m.coat, { x: x0 + m.dx, y: ground, s, dist: d / s, liftK: Math.min(1, speed(tt) / v), t, wind: wind(t), accel: accel(tt), rider: m.c, riderPose: ROLE_POSE(!!m.hold, m.ch.lead ? headTurn : 0), riderOpts: { hold: m.hold }, out: o });
+    const svg = horse(m.coat, { x: x0 + m.dx, y: ground, s, dist: d / s, liftK: Math.min(1, speed(tt) / v), t, wind: wind(t), accel: accel(tt), motion: (q) => ({ dist: D(q - m.dt) / s, liftK: Math.min(1, speed(q - m.dt) / v), accel: accel(q - m.dt) }), rider: m.c, riderPose: ROLE_POSE(!!m.hold, m.ch.lead ? headTurn : 0), riderOpts: { hold: m.hold }, out: o });
     // everything the gates need, in world px
     const W = (p) => [x0 + m.dx + s * K * p[0], ground + s * K * p[1]], Bf = o.frame.B, r = o.anchors.rider, u = s * K;
     const ent = {

@@ -90,6 +90,7 @@ march 1.0, brisk 1.05, jog 1.3, run 1.45, sprint 1.6. Test clip: `node lantern/a
 
 | Joint | Range | Meaning |
 |---|---|---|
+| Waist | −20 … 70 | chest, arms and head turn at the belt (`pose.waist`), + = forward: bows |
 | Neck | −30 … 40 | head tilt, + = chin down |
 | Shoulder | −75 … 175 | upper arm from straight down, + forward |
 | Elbow | −4 … 160 | forearm bends forward only |
@@ -125,6 +126,46 @@ All channels are soft-clamped so the puppets keep their carved, handmade look:
 `sample(tt)` returns `{ x, scale, pose, flip }` for any time, so a scene passes the same functions it already
 uses to place the puppet. Gate: every channel inside its clamp, and settled (≤ 0.3) once the body stops.
 Tight sleeves do not flap; rigid hats (court, official, topknot) have no tails.
+
+**5. Riders.** `horse(h, { rider, t, motion })` gives the rider secondary motion too: `motion(tt)` returns
+`{ dist, liftK, accel }` and the rider's beard, hat, sleeves, hem and weapon follow the saddle's bob,
+pitch and the horse's acceleration (`road()` and the intel scenes pass it).
+
+## Pose transitions (`node lantern/posetest.mjs`, summary in the gates)
+
+Every pose is tested in motion, not only as a still, for three cast members:
+- **Idle → Pose → Idle**: entered over 0.8 s (1.2 s for ground poses) with `rodEase`, held 0.6 s, released.
+- **Chains**: Ready → Lunge → Recover; Bow → Salute → Idle; Stand → Kneel → Kowtow → Rise; Think → Grief →
+  Idle; Stagger → Fall → Lie → Get up (via sitting and squatting); Face down → Kneel → Rise; Squat →
+  Cross-legged → Stand; and every emotion combination.
+- **Jump and leap**: `jumpPose` through all four phases.
+
+Checks on every frame (px for a puppet drawn 200 px tall, 30 fps):
+
+| Check | Rule | Measured |
+|---|---|---|
+| Joint continuity | no joint outside `JOINT_LIMITS`, no limb through the trunk | 0 violations |
+| Snap | no frame leaves the smooth curve through its neighbours (cubic through frames i±1, i±2) by > 4 px; a fall's impact frame is exempt | worst ≈ 3.3 px (a glitch frame scores ≈ 90) |
+| Speed | ≤ 45 px/frame (jumps ≤ 75: the arm swing) | ≤ 35 (jumps ≤ 53) |
+| Ground contact | a planted foot keeps its x (≤ 0.05 px); stance feet stay on the floor; nothing sinks below it | 0.000 / 0.00 / 0.00 |
+| Jump | feet on the floor before takeoff and after landing; apex clearance 25–40 px | 0.00 px; 29.5 px |
+
+Rules the tests enforce in the engine:
+- `rodEase` takes up the slack first (soft start), pulls, overshoots a touch and settles: no jolt at the start.
+- In `blendPose` only rod-held parts (head, arms, torso lean) overshoot, and only inside the joint limits.
+  Legs, seat, feet, weight and air use the clamped blend, so a knee never swings into hyperextension.
+- A pose entered by a blend is held as that blend's last frame (it keeps the foot it was planted on).
+- Leaving the floor, the stance fades out with height instead of switching off; as the body tips into a
+  fall, the feet are let go. Legs and body hand the weight over through a soft maximum, and the hips settle
+  onto a seat through a soft minimum, so falls roll and sits settle without a hop.
+
+## Silhouettes (`node lantern/posetest.mjs --silhouettes out.png`, gate `silhouettes`)
+
+Every pose is drawn as a solid black silhouette (carved holes closed) about 200 px tall, and every pair is
+compared (intersection over union, best over small x shifts). No two poses may overlap more than 0.82
+(`SIL_ALIKE`; `idle` is the same as `stand`). The pairs named in review must stay well apart (≤ 0.6):
+think/grief 0.21, rage/jump 0.51, beckon/shade 0.30. When two poses collide, change the posture (lean,
+stance, where the arm leaves the body), not the costume.
 
 ## Horse animation (gait quality gates)
 

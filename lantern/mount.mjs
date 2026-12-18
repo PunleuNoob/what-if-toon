@@ -10,7 +10,7 @@
 //            → wheel angle = axle travel / radius
 //   Riders and drivers are parented to the saddle, seat or shaft; reins run hand → terret ring → bit,
 //   with sag from a fixed rein length, so they tighten and slacken as the head nods but never stretch.
-import { INK, GOLD, rad, panel, rivet, band, footAt, ROD, shadeHex, puppet } from './lantern.mjs';
+import { INK, GOLD, rad, panel, rivet, band, footAt, ROD, shadeHex, puppet , secondary } from './lantern.mjs';
 
 const deg = (r) => (r * 180) / Math.PI;
 const rot = ([x, y], a, [cx, cy] = [0, 0]) => { const c = Math.cos(rad(a)), s = Math.sin(rad(a)); const dx = x - cx, dy = y - cy; return [cx + dx * c - dy * s, cy + dx * s + dy * c]; };
@@ -329,12 +329,25 @@ const contact = (cx, w, op = 0.28) => `<ellipse cx="${cx}" cy="4" rx="${w}" ry="
 
 // A horse (or mule / ox), optionally ridden. dist in rig-local units; stage x of the animal = x + s * dist.
 // t (s) and wind enable idle breathing, tail swish and wind sway; accel (stage px/s²) lets the rider brace.
-export function horse(h, { x = 0, y = 900, s = 0.6, dist = 0, gait = 'walk', liftK = 1, flip = false, rider = null, riderPose = null, riderOpts = {}, harness = 'saddle', shadow = true, out = null, t = null, wind = 0.22, accel = 0 } = {}) {
+// motion(tt) → { dist, liftK, accel } at any time: with t, the rider gets secondary motion (beard, hat tails,
+// sleeves, hem, weapon trail the horse's surges, bob and pitch through damped springs).
+export function horse(h, { x = 0, y = 900, s = 0.6, dist = 0, gait = 'walk', liftK = 1, flip = false, rider = null, riderPose = null, riderOpts = {}, harness = 'saddle', shadow = true, out = null, t = null, wind = 0.22, accel = 0, motion = null } = {}) {
   const H = coatOf(h), A = ANIMALS[H.animal || 'horse'], K = A.K;
   const g0 = gaitOf(A, gait), G = liftK === 1 ? g0 : { ...g0, lift: g0.lift * liftK };
   const F = horseFrame(dist / K, G, A, { k: Math.min(1, liftK), t, wind });
   // the rider absorbs the horse's motion: torso counter-rotates 60% of the pitch, leans back when braking
   const pose = rider ? (() => { const P0 = riderPose || RIDE; return { ...P0, lean: (P0.lean || 0) - 0.6 * F.pitch + Math.max(-4, Math.min(4, (accel / s) * 0.012)) }; })() : riderPose;
+  if (rider && motion && t != null) {
+    const P0 = riderPose || RIDE;
+    const sample = (tt) => {
+      const m = motion(tt), lk = m.liftK ?? 1, Fm = horseFrame(m.dist / K, lk === 1 ? g0 : { ...g0, lift: g0.lift * lk }, A, { k: Math.min(1, lk), t: tt, wind });
+      const root = Fm.B([A.saddle[0] - 4, A.saddle[1] + 250 / K]);
+      const lean = (P0.lean || 0) - 0.6 * Fm.pitch + Math.max(-4, Math.min(4, ((m.accel || 0) / s) * 0.012)) + Fm.pitch;   // as seen on stage
+      return { x: s * K * root[0], y: s * K * root[1], scale: s * (rider.height || 1), pose: { ...P0, lean } };
+    };
+    const hold = riderOpts.hold === undefined ? rider.weapon : riderOpts.hold;
+    riderOpts = { ...riderOpts, sec: secondary(rider, sample, t, { holdAng: riderOpts.holdAng ?? (hold ? rider.weaponAng ?? 0 : 0) }) };
+  }
   const r = animalSVG(A, H, F, { rider, riderPose: pose, riderOpts, harness });
   if (out) Object.assign(out, { frame: F, anchors: r.anchors, K, A });
   const all = contact(F.B([0, -200])[0] * K, 170 * K) + `<g transform="scale(${K})">${r.svg}</g>`;

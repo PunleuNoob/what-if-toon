@@ -143,39 +143,76 @@ The body drops until the lowest knee or boot sole rests on the floor (or the hip
 stops at the floor and, when the thigh comes forward, drapes over it. Kneel down or rise with
 `blendPose('stand', 'kneelBoth', k)`, so the knee bends through every frame.
 
-## Natural poses (`POSES` in `lantern/lantern.mjs`, preview sheet `poses-natural`)
+## Natural poses (`POSES` in `lantern/lantern.mjs`, preview sheets `poses-natural`, `poses-silhouettes`, `jump-phases`, `pose-system`)
 
-All are built on the jointed knee. Hand positions for new poses can be solved with `armTo([x, y])`
-(body frame, puppet units: neck at [0, −500], hips at [0, −250]).
+All are built on the jointed knee. Hand positions can be solved with `armTo([x, y])` (body frame, puppet
+units: neck at [0, −500], hips at [0, −250]). A pose may carry `hands: [far, near]` targets: they are
+re-solved for each character's arm length (Liu Bei's long arms reach the same chin, belly or floor), and a
+hand that touches something sets `handsExact` so it lands exactly there.
 
-| Group | Pose | Use |
+| Group | Pose | Reads as |
 |---|---|---|
-| Greeting | `salute` (拱手) | Cupped hands at the chest: meeting, thanks, taking leave |
-| | `bowGong` (揖) | Deep bow with cupped hands: to a superior, to a host |
-| | `beckon` | Calling someone over |
-| Feeling | `think` | Hand to chin, other arm across the waist: the strategist weighing a plan |
-| | `grief` | Weeping into the sleeves, head down |
-| | `laugh` | Head thrown back, hands on the belly |
-| | `rage` | Fist raised high, wide planted stance |
-| | `shade` | Hand shading the eyes, looking far off (scouts, a horizon) |
-| | `handsBehind` | Hands clasped behind: calm authority, pacing |
-| Fighting | `fightReady` | Knees soft, weight low, both hands up |
-| | `lunge` | Front knee over the foot, back leg long: a thrust or charge |
-| | `stagger` | Wounded, hand to the chest, knees giving |
-| Ground | `squat` | Heels down, at the campfire, inspecting tracks |
-| | `sitCross` (盘腿) | Cross-legged on a mat, informal |
-| | `sitGround` | Legs out, leaning back on the hands: exhausted after battle |
-| Air | `jump` | Knees tucked, `air: 90` (height above the floor) |
-| | `leap` | Striding over a gap, `air: 60` |
-| Lying | `fallen` | On the back (lean −90): the dead and the defeated |
-| | `prone` | Face down, arms out (lean 90) |
+| Greeting | `salute` (拱手) | Fist in palm raised to the chin, head bowed over it |
+| | `bowGong` (揖) | Bends at the waist joint (`waist: 44`) with the legs upright, head tilted, cupped hands |
+| | `beckon` | Arm held out low and open, hand turned in, leaning back: "come here" |
+| Feeling | `think` | Upright, head down, one hand stroking the beard, the other arm across under its elbow |
+| | `grief` | Head and shoulders sunk forward, face in the sleeves, knees giving |
+| | `laugh` | Torso thrown back from the waist, chin up, hands on the belly |
+| | `rage` | Chest out, one fist straight up, wide planted stance |
+| | `shade` (look afar) | Hand flat above the eyes, leaning toward the horizon, weight on the front foot |
+| | `handsBehind` | Hands clasped behind the back: calm authority |
+| Fighting | `fightReady` | Knees soft, weight low and forward |
+| | `lunge` | Front shin upright over the foot, back knee soft, hips toward the front foot |
+| | `stagger` | Wounded: uneven stance, one arm limp, a hand on the wound |
+| Ground | `squat` | Hips low, both knees deep, heels down |
+| | `sitCross` (盘腿) | Seated-leg rig, below |
+| | `sitGround` | Hips on the floor, legs straight out with heels down and toes up, hands behind on the floor |
+| Air | `jump`, `leap` | The apex keys of `jumpPose`, below |
+| Lying | `fallen` | On the back (lean −90) |
+| | `prone` | Face down, elbows soft (lean 90) |
 
-Stances that step (`fightReady`, `lunge`) carry `plant: 'far'` (the back boot never moves) and `weight`
-(how far the hips go toward the front foot). Every pose stays inside the joint limits in `motion-physics.md`.
+**Waist joint.** `pose.waist` (degrees, + forward) turns the chest, arms and head about the belt ([0, −330])
+on top of the whole-body `lean` about the hips. The puppet is cut in two there: the skirt stays with the
+legs, the chest turns on a round joint plate, and the belt covers the seam. Use it for bows (`bowGong` 44,
+`bow` 16); keep `lean` for the whole body tipping (falls, a lunge).
 
-Lying poses rest on the torso and head (the lowest point of the whole puppet goes to the floor), so a
-blend from `stagger` to `fallen` lowers the body through the fall. Use a gravity ease (k²) for falls and
-the rod ease for everything else.
+**Face down.** `prone` boots point their toes into the floor (heels up).
+
+**Cross-legged rig.** `sitCross` sets `cross: true` and `short: [1, 0.7]` (thigh, shin foreshortening). The
+thighs turn out of the screen plane, so the near knee sits high and the far knee low, and the shortened
+shins cross in an X in front of the pelvis. The legs are drawn over the robe (the robe is the seat behind
+them): far thigh, far shin, near thigh, near shin on top. Hips sit on the floor (`seatY: 0`). The knee
+limit is not applied to crossed legs, since their fold is a projection, not a bend.
+
+**Jumps** (`jumpPose(u, { apex: 'jump' | 'leap', height = 95, from, to })`, u from 0 to 1, about 1.2–1.6 s):
+
+| Phase | u | Body |
+|---|---|---|
+| Anticipation | 0 – .26 | Knees bend, torso lowers, arms swing back |
+| Takeoff | .26 – .38 | Legs extend onto the toes, arms swing forward and up |
+| Airborne | .34 – .74 | Both feet clear of the floor (apex about 30 px on a 200 px puppet), knees tucked (`jump`) or rear leg long (`leap`), a contact shadow on the floor |
+| Landing | .74 – 1 | Feet reach, knees absorb, recover to `to` |
+
+The arms, head and lean run through all the keys on one monotone spline (no stop at each phase). The far
+boot stays the x reference on the ground; in the air the body glides from its takeoff x to its landing x.
+
+**Pose system.** `POSE_LIBRARY` lists base poses (`idle`, `stand`, sitting, kneeling, lying) and action
+poses (greetings, feelings, fighting, air). `EMOTIONS` are modifiers layered on top: `angry`, `grieving`,
+`confident`, `afraid`, `exhausted`. Each adds head, lean and arm offsets; on standing bases also knee bend
+and a wider stance; on gaits, stride, lift, arm swing and lean multipliers.
+
+```js
+composePose({ base: 'stand', action: 'think' })          // Standing + Thinking
+composePose({ base: 'kneel', emotion: 'grieving' })      // Kneeling + Grieving
+walkPose(dist, 'walk', 'stand', 'angry')                  // Walking + Angry
+horse(h, { rider, riderPose: withEmotion(RIDE, 'confident') })   // Riding + Confident
+idlePose(t)                                               // breathing idle
+```
+
+Stances that step (`fightReady`, `lunge`, `shade`) carry `plant: 'far'` (the back boot never moves) and
+`weight`. Lying poses rest on the torso and head. Use a gravity ease (k²) for falls and `rodEase` for
+everything else. Every pose stays inside the joint limits and passes the transition and silhouette tests in
+`motion-physics.md`.
 
 ## Gaits (`GAITS` in `lantern/lantern.mjs`, preview sheet `gaits-sheet`)
 

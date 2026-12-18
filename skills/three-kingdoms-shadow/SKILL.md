@@ -218,9 +218,16 @@ quality gate → render**. A scene that fails any gate is not rendered.
     hips toward the front foot (`weight`).
   - **Secondary motion.** Pass `sec: secondary(c, sample, t)` to `puppet()` so beards, hat tails, wide
     sleeves, robe hems and weapons trail the body a moment and settle. Keep it restrained: a few degrees.
+    Riders get it too: pass `t` and `motion` to `horse()`.
+  - **Transitions and silhouettes.** `node lantern/posetest.mjs --silhouettes sheet.png` runs every pose
+    Idle → Pose → Idle, the related chains (Ready → Lunge → Recover, …), jumps and the black-silhouette
+    comparison; the gates include the summary. A new pose must pass before it is used.
 - **Natural poses and gaits**: greetings (`salute` 拱手, `bowGong`, `beckon`), feelings (`think`,
   `grief`, `laugh`, `rage`, `shade`, `handsBehind`), fighting (`fightReady`, `lunge`, `stagger`),
-  ground (`squat`, `sitCross`, `sitGround`), air (`jump`, `leap`) and lying (`fallen`, `prone`). Gaits
+  ground (`squat`, `sitCross` with its crossed-leg rig, `sitGround`), air (`jumpPose(u)`: anticipation,
+  takeoff, airborne, landing) and lying (`fallen`, `prone`). Layer feelings with `EMOTIONS` (`angry`,
+  `grieving`, `confident`, `afraid`, `exhausted`) on any base, action, gait or rider pose
+  (`composePose`, `withEmotion`, `walkPose(d, gait, base, emotion)`). Gaits
   from slow to fast: `shuffle`, `sneak`, `stroll`, `walk`, `march`, `stomp`, `brisk`, `jog`, `run`,
   `sprint`. Pick the gait from the character and the moment, not one walk for everyone. Runs have
   a flight phase and pumping arms; falls accelerate (k²). Tables in `references/puppet-bible.md`.

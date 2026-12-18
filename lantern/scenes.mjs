@@ -2,7 +2,7 @@ import { blossomTree, willowTree, pineTree } from './trees.mjs';
 import { frame, backdrop, foreground, petals, wind, sway, castShadow, track } from './world.mjs';
 // Style-test frames for the Lantern puppet cast. Each scene is a function of time t (seconds).
 import { horse, carriage, HORSE_GAITS } from './mount.mjs';
-import { secondary, walkPose, walkDistance, GAITS, blendPose, rodEase, CAST, EXTRAS, puppet, stage, svg, altar, throne, pillar, banner, campfire, caption, nameCard, actCard, defs, MOODS, INK, GOLD } from './lantern.mjs';
+import { secondary, jumpPose, POSES, walkPose, walkDistance, GAITS, blendPose, rodEase, CAST, EXTRAS, puppet, stage, svg, altar, throne, pillar, banner, campfire, caption, nameCard, actCard, defs, MOODS, INK, GOLD } from './lantern.mjs';
 const { liuBei, guanYu, zhangFei, zhangJue, emperorLing, zhangRang, caoCao, luZhi } = CAST;
 
 export const OATH_DUR = 4.5;
@@ -95,7 +95,7 @@ export function road(t = ROAD_DUR) {
   layers.push({ p: 0.85, svg: castShadow(willowTree(560, G - 40, 0.62, false, 3, { t, wind: wind(t) }), 560, fx) + castShadow(sway(pineTree(1500, G - 40, 0.55, true, 5, { t }), 1500, G - 40, t, 0.6), 1500, fx) + castShadow(willowTree(2500, G - 40, 0.7, true, 8, { t, wind: wind(t) }), 2500, fx) });
   const A = a(t), R = r(t);
   let w = carriage('covered', { x: cartX, y: G, s, dist: A.d, liftK: A.k, t, wind: wind(t), driver: EXTRAS.soldier(1), passenger: EXTRAS.official(1) });
-  w += horse('chestnut', { x: riderX, y: G, s, dist: R.d, liftK: R.k, rider: CAST.guanYu });
+  w += horse('chestnut', { x: riderX, y: G, s, dist: R.d, liftK: R.k, rider: CAST.guanYu, t, motion: (q) => { const Q = r(q); return { dist: Q.d, liftK: Q.k }; } });   // rider secondary motion
   layers.push({ p: 1, svg: w }, ...foreground('amber', { strip: G, t, every: 640 }));
   return frame({ mood: 'amber', cam, layers });
 }
@@ -140,16 +140,37 @@ const poseTrack = (keys, t) => {
   const [t0, a] = keys[i], [t1, b, ease] = keys[i + 1], k = Math.max(0, Math.min(1, (t - t0) / Math.max(0.01, t1 - t0)));
   return blendPose(a, b, ease === 'fall' ? k * k : rodEase(k));   // a fall accelerates (gravity); everything else follows the rod
 };
+// Jumps and lunges: Guan Yu jumps on the spot, Zhang Fei leaps forward across the stage, Liu Bei steps
+// Ready → Lunge → Recover. Every move eases in and out (rodEase) and keeps its planted foot.
+export const JUMPS_DUR = 7;
+export function jumps(t = JUMPS_DUR, o = {}) {
+  let b = stage('amber', { strip: 2000, hills: true, lampX: 960, lampY: 300, t });
+  const gy = (tt) => { const u = ((tt - 0.6) % 3.2) / 1.4; return tt > 0.6 && u < 1 ? jumpPose(u) : POSES.idle; };
+  const LX = (tt) => { const u = (tt - 1) / 1.6; return 820 + 240 * smoothstep(Math.max(0, Math.min(1, (u - 0.34) / 0.4))); };   // the leap carries him forward in the air
+  const zf = (tt) => { const u = (tt - 1) / 1.6; return u > 0 && u < 1 ? jumpPose(u, { apex: 'leap' }) : POSES.idle; };
+  const lbKeys = [[0, 'idle'], [1.2, 'idle'], [2.0, 'fightReady'], [2.6, 'fightReady'], [3.05, 'lunge'], [3.8, 'lunge'], [4.4, 'fightReady'], [5.2, 'idle'], [7, 'idle']];
+  const who = [[guanYu, () => 420, gy, false], [zhangFei, LX, zf, false], [liuBei, () => 1720, (tt) => poseTrack(lbKeys, tt), true]];
+  for (const [c, X, pose, flip] of who) {
+    const k = 0.58 * (c.height || 1);
+    const sec = secondary(c, (tt) => ({ x: X(tt), scale: k, flip, pose: pose(tt) }), t);
+    b += puppet(c, { x: X(t), y: 900, s: 0.58, pose: pose(t), hold: null, flip, sec, out: o.out ? (o.out[c.name] = {}) : undefined });
+  }
+  return svg(b, 'amber');
+}
+const smoothstep = (u) => u * u * (3 - 2 * u);
+
 export function poseFlow(t = POSES_DUR, o = {}) {
   let b = stage('amber', { strip: 2000, hills: true, lampX: 960, lampY: 300, t }) + blossomTree(1780, 900, 0.7, true, 2);
   const lb = [[0, 'stand'], [0.6, 'stand'], [1.4, 'salute'], [2.4, 'salute'], [3.2, 'bowGong'], [4.4, 'bowGong'], [5.2, 'stand'], [6.0, 'think'], [7.4, 'think'], [8.2, 'laugh'], [9.6, 'laugh'], [10.4, 'beckon'], [11, 'beckon']];
   const gy = [[0, 'stand'], [0.9, 'stand'], [1.7, 'salute'], [2.6, 'salute'], [3.6, 'kneel'], [5.4, 'kneel'], [6.4, 'stand'], [7.2, 'fightReady'], [8.4, 'fightReady'], [9.0, 'lunge'], [10.2, 'lunge'], [11, 'fightReady']];
-  const zf = [[0, 'squat'], [1.2, 'squat'], [2.0, 'stand'], [3.0, 'rage'], [4.2, 'rage'], [4.8, 'crouch'], [5.1, 'jump'], [5.5, 'crouch'], [5.9, 'fightReady'], [7.4, 'fightReady'], [8.2, 'stagger'], [9.2, 'stagger'], [9.9, 'fallen', 'fall'], [11, 'fallen']];
+  const zf = [[0, 'squat'], [1.2, 'squat'], [2.0, 'stand'], [3.0, 'rage'], [4.0, 'rage'], [4.6, 'stand'], [6.0, 'fightReady'], [7.4, 'fightReady'], [8.2, 'stagger'], [9.2, 'stagger'], [9.9, 'fallen', 'fall'], [11, 'fallen']];
   const who = [[liuBei, 520, lb, false], [guanYu, 1020, gy, true], [zhangFei, 1440, zf, true]];
   for (const [c, x, keys, flip] of who) {
     const k = 0.58 * (c.height || 1);
-    const sec = secondary(c, (tt) => ({ x, scale: k, flip, pose: poseTrack(keys, tt) }), t);   // trails the pose changes
-    b += puppet(c, { x, y: 900, s: 0.58, pose: poseTrack(keys, t), hold: null, flip, sec, out: o.out ? (o.out[c.name] = {}) : undefined });
+    // Zhang Fei jumps for joy between 4.6 and 6.0 s: the four phases (anticipation, takeoff, airborne, landing)
+    const pose = (tt) => (c === zhangFei && tt > 4.6 && tt < 6.0 ? jumpPose((tt - 4.6) / 1.4, { from: 'stand', to: 'fightReady' }) : poseTrack(keys, tt));
+    const sec = secondary(c, (tt) => ({ x, scale: k, flip, pose: pose(tt) }), t);   // trails the pose changes
+    b += puppet(c, { x, y: 900, s: 0.58, pose: pose(t), hold: null, flip, sec, out: o.out ? (o.out[c.name] = {}) : undefined });
   }
   return svg(b, 'amber');
 }

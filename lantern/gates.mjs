@@ -1,6 +1,7 @@
 // Motion gates for every rig (motion-physics.md): measured over a full eased journey, never eyeballed.
 //   node lantern/gates.mjs            → table of all rigs; exit code 1 if any gate fails
-import { walkDistance, walkPose, GAITS, GAIT_ORDER, LEG, CAST, POSES, jointViolations, secondary, SECONDARY, puppet } from './lantern.mjs';
+import { walkDistance, walkPose, GAITS, GAIT_ORDER, LEG, CAST, POSES, jointViolations, secondary, SECONDARY, puppet, EMOTIONS, emotionGait } from './lantern.mjs';
+import { report as poseReport, silhouettes, SIL_ALIKE } from './posetest.mjs';
 import { walk, WALK_DUR, poseFlow } from './scenes.mjs';
 import { horse, carriage, CART_TYPES, ANIMALS } from './mount.mjs';
 
@@ -96,28 +97,37 @@ for (const [kind, gaits] of [['horse', ['walk', 'trot']], ['mule', ['walk']], ['
 //  - air: walks never leave the ground; jog/run/sprint have a flight phase of 5–45% of the cycle
 //  - arms: at a near-foot contact the near arm is behind the far arm (opposite to the legs)
 const REACH_H = 219.4;
-function humanGait(k) {
-  const g = GAITS[k], S = g.stride, R = { over: 0, pop: 0, air: 0, n: 0, arms: true }, fails = [];
+function humanGait(k, emo = null, quiet = false) {
+  const g = emo ? emotionGait(k, emo) : GAITS[k], S = g.stride, R = { over: 0, pop: 0, air: 0, n: 0, arms: true }, fails = [];
   let prev = null;
   for (let d = 0; d <= 6 * S; d += 0.5) {
-    const P = walkPose(d, k), hipH = LEG.ankleY - LEG.hipY - P.bob;
+    const P = walkPose(d, k, 'stand', emo), hipH = LEG.ankleY - LEG.hipY - P.bob;
     const L = P.lean * Math.PI / 180;
     P.feet.forEach(([fx, fy], i) => { const px = (i ? 8 : -8) * Math.cos(L), py = (i ? 8 : -8) * Math.sin(L); R.over = Math.max(R.over, Math.hypot(fx - (P.shift || 0) - px, hipH + fy - py) - REACH_H); });   // from each leg's own (shifted, leaned) hip
     if (prev != null) R.pop = Math.max(R.pop, Math.abs(P.bob - prev) / 0.5);
     prev = P.bob; R.n++; if (P.air) R.air++;
   }
-  const c = walkPose(2 * S * 2 + (g.pump ? 2 * S * (((g.duty + 0.5) / 2) - 0.5) : 0), k);   // near contact (walks) / flight before it (runs)
-  R.arms = c.arms[2] < c.arms[0];
+  const c = walkPose(2 * S * 2 + (g.pump ? 2 * S * (((g.duty + 0.5) / 2) - 0.5) : 0), k, 'stand', emo);   // near contact (walks) / flight before it (runs)
+  const c2 = walkPose(2 * S * 2 + S + (g.pump ? 2 * S * (((g.duty + 0.5) / 2) - 0.5) : 0), k, 'stand', emo);   // half a cycle later
+  R.arms = c.arms[2] - c2.arms[2] < c.arms[0] - c2.arms[0];   // swing phase, independent of the pose's resting arm offsets
   const airShare = R.air / R.n;
   if (R.over > 0.5) fails.push('over-reach');
   if (R.pop > 2) fails.push('pop');
   if (g.pump ? airShare < 0.05 || airShare > 0.45 : airShare > 0) fails.push('flight');
   if (!R.arms) fails.push('arm phase');
+  if (quiet) return { fails, R, airShare };
   console.log(`${fails.length ? 'FAIL' : 'PASS'}  ${(k + ' (human)').padEnd(26)} over-reach ${Math.max(0, R.over).toFixed(2)} · pop ${R.pop.toFixed(2)}/unit · airborne ${(airShare * 100).toFixed(0)}% · arms ${R.arms ? 'opposite' : 'WRONG'}${fails.length ? '  ← ' + fails.join(', ') : ''}`);
   return !fails.length;
 }
 console.log('');
 for (const k of GAIT_ORDER) ok = humanGait(k) && ok;
+// emotional gaits ("walking + angry", …): every gait × every emotion keeps the same physics
+{
+  const bad = []; let n = 0, worst = 0;
+  for (const e of Object.keys(EMOTIONS)) for (const k of GAIT_ORDER) { const r = humanGait(k, e, true); n++; worst = Math.max(worst, r.R.pop); if (r.fails.length) bad.push(`${k}+${e}: ${r.fails.join('/')}`); }
+  console.log(`${bad.length ? 'FAIL' : 'PASS'}  ${'emotional gaits'.padEnd(26)} ${Object.keys(EMOTIONS).length} emotions × ${GAIT_ORDER.length} gaits = ${n} · worst pop ${worst.toFixed(2)}/unit${bad.length ? '  ← ' + bad.slice(0, 4).join(', ') : ''}`);
+  ok = !bad.length && ok;
+}
 
 // Puppet physics:
 //  - joint limits: every authored pose, for every cast member, and every gait frame stays inside
@@ -184,6 +194,25 @@ console.log('');
   if (peak.beard < 0.5 || peak.hem < 0.5) fails.push('no secondary response');
   console.log(`${fails.length ? 'FAIL' : 'PASS'}  ${'weight + secondary'.padEnd(26)} walk hip speed ±${(surge * 100).toFixed(0)}% · peaks: beard ${peak.beard.toFixed(1)}° hat ${peak.hat.toFixed(1)}° sleeve ${peak.sleeve.toFixed(1)} hem ${peak.hem.toFixed(1)} weapon ${peak.weapon.toFixed(1)}° · at rest ${rest.toFixed(2)}${fails.length ? '  ← ' + fails.join(', ') : ''}`);
   ok = !fails.length && ok;
+}
+// Pose system (posetest.mjs): every pose entered from idle, held and released; related poses chained
+// (Ready → Lunge → Recover, Bow → Salute, Kneel → Kowtow → Rise, Fall → Get up, …); emotion combinations;
+// jumps and leaps through their four phases. No joint outside its limits, no frame off the smooth curve
+// through its neighbours (snap), planted feet still, feet on the floor, nothing through it, jump apex 25–40 px.
+// Silhouettes: every pose drawn solid black; no two (except idle = stand) overlap more than SIL_ALIKE, and the
+// pairs named in the brief (think/grief, rage/jump, beckon/shade) stay well apart.
+console.log('');
+{
+  const { rows, jumps, bad } = poseReport(), w = (k) => rows.reduce((m, r) => Math.max(m, r[k]), 0);
+  console.log(`${bad.filter((b) => !/^(jump|leap) /.test(b)).length ? 'FAIL' : 'PASS'}  ${'pose transitions'.padEnd(26)} ${rows.length} sequences × idle→pose→idle, chains, emotions · joint violations ${rows.filter((r) => r.viol.length).length} · worst snap ${w('spike').toFixed(2)} px · planted drift ${w('drift').toFixed(3)} px · feet lift ${w('lift').toFixed(2)} px · sink ${w('sink').toFixed(2)} px${bad.length ? '  ← ' + bad[0] : ''}`);
+  const jb = jumps.filter((j) => j.fails.length), ap = jumps.map((j) => j.apex);
+  console.log(`${jb.length ? 'FAIL' : 'PASS'}  ${'jump + leap phases'.padEnd(26)} apex clearance ${Math.min(...ap).toFixed(1)}–${Math.max(...ap).toFixed(1)} px (25–40 at 200 px) · feet off floor outside the flight ${Math.max(...jumps.map((j) => j.groundOff)).toFixed(2)} px · worst snap ${Math.max(...jumps.map((j) => j.spike)).toFixed(2)} px${jb.length ? '  ← ' + jb[0].kind + ' ' + jb[0].c + ': ' + jb[0].fails[0] : ''}`);
+  ok = !bad.length && ok;
+  const { pairs } = await silhouettes(null), alike = pairs.filter(([a, b, v]) => v > SIL_ALIKE && a !== 'idle' && b !== 'idle');
+  const brief = [['think', 'grief'], ['rage', 'jump'], ['beckon', 'shade']].map(([a, b]) => [a, b, pairs.find(([x, y]) => (x === a && y === b) || (x === b && y === a))[2]]);
+  const bf = alike.length || brief.some((q) => q[2] > 0.6);
+  console.log(`${bf ? 'FAIL' : 'PASS'}  ${'silhouettes'.padEnd(26)} ${pairs.length} pairs · most alike ${pairs.filter(([a, b]) => a !== 'idle' && b !== 'idle')[0].slice(0, 2).join('/')} ${pairs.filter(([a, b]) => a !== 'idle' && b !== 'idle')[0][2].toFixed(2)} (limit ${SIL_ALIKE}) · ${brief.map(([a, b, v]) => `${a}/${b} ${v.toFixed(2)}`).join(' · ')}${alike.length ? '  ← ' + alike.map(([a, b]) => a + '/' + b).join(', ') : ''}`);
+  ok = !bf && ok;
 }
 console.log(ok ? '\nAll gates pass.' : '\nSome gates FAIL.');
 if (!ok) process.exitCode = 1;
