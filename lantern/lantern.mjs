@@ -202,7 +202,7 @@ Object.assign(POSES, {
   stagger: { head: 24, hands: [null, [98, -318]], arms: [6, 4, ...armTo([98, -318])], legs: [0, 0], lean: 20, knees: [[-24, -28, 0], [46, -6, 0]], plant: 'far' },  // wounded: uneven stance, one arm limp, a hand on the wound
   // ground
   squat: { head: -2, arms: [44, 50, 54, 46], legs: [0, 0], lean: 26, knees: [[110, -64, 0], [114, -60, 0]] },                             // hips low, heels down
-  sitCross: { head: 0, arms: [34, 70, 40, 66], legs: [0, 0], lean: -2, seatY: 0, hem: -232, short: [1, 0.7], cross: true, knees: [[82, -106, 200], [102, -74, 165]] },   // 盘腿: thighs turned out, knees forward and apart (near high, far low), shins foreshortened and crossing in an X in front of the pelvis, hips on the floor
+  sitCross: { head: 0, arms: [52, 58, 60, 50], legs: [0, 0], lean: -2, seatY: 0, hem: -232, cross: true, knees: [[82, -106, 200], [102, -74, 165]] },   // 盘腿: thighs turned out, knees forward and apart (near high, far low), shins foreshortened and crossing in an X in front of the pelvis, hips on the floor
   sitGround: { head: 0, hands: [bodyAt(-16, [-118, 22]), bodyAt(-16, [-104, 22])], arms: [...armTo(bodyAt(-16, [-118, 22]), false), ...armTo(bodyAt(-16, [-104, 22]), true)], legs: [0, 0], lean: -16, handsExact: true, seatY: 0, hem: -226, knees: [[72, 72, 84], [74, 72, 88]] },   // hips on the floor, legs out, heels on the floor and toes pointing up, hands behind on the floor
   // air — jumpPose(u) runs the four phases: anticipation, takeoff, airborne, landing
   jumpCrouch: { head: 4, arms: [-44, 24, -36, 24], legs: [0, 0], lean: 26, knees: [[70, -52, 0], [78, -46, 0]], plant: 'far' },            // 1 anticipation: knees bend, torso lowers, arms swing back
@@ -601,6 +601,18 @@ function ikAngles(v) {   // body-frame hip → ankle vector → [thigh, shin] (k
   const aT = phi + al, kx = L1 * Math.sin(rad(aT)), ky = L1 * Math.cos(rad(aT));
   return [aT, Math.atan2(v[0] - kx, v[1] - ky) * 180 / Math.PI];
 }
+// 盘腿 Cross-legged: a dedicated seated-leg arrangement (body frame, hips at [0, −250], seat 24 below them).
+// Near thigh flat on the floor with its knee forward; far thigh turned up and out so its knee shows above the
+// near one; far foot resting on the near thigh in front of the pelvis, sole up; near foot tucked under the far
+// knee. Blends (crossW) morph from the leg rig's own knee/ankle points, so sitting down is continuous.
+export const CROSS_LEGS = [{ knee: [146, -330], ankle: [90, -254], toe: 160 }, { knee: [184, -240], ankle: [112, -236], toe: 195 }];
+export function crossPts(P, knees) {
+  const t = Math.max(0, Math.min(1, P.crossW ?? (P.cross ? 1 : 0)));   // crossW is already eased by the blend
+  return knees.map(([aT, aS, toe], i) => {
+    const R = legPoints([i ? 8 : -8, -250], aT, aS, P.short || 1), D = (P.crossLegs || CROSS_LEGS)[i], m = (a, b) => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t];
+    return { hip: [i ? 8 : -8, -250], knee: m(R.knee, D.knee), ankle: m(R.ankle, D.ankle), toe: toe + (D.toe - toe) * t };   // toe: the boot's angle on stage, like the leg rig's
+  });
+}
 export function solveLegs(c, P) {
   const hip = [0, -250];
   if (P.feet) return { knees: null, bob: P.bob, xShift: P.shift || 0 };
@@ -627,8 +639,9 @@ export function solveLegs(c, P) {
   }
   const toStage = (p) => hip[1] + rot(p)[1];
   let low = -Infinity;
+  const XP = P.cross || P.crossW > 0 ? crossPts(P, knees) : null;   // the seated legs touch the floor where they are drawn
   knees.forEach(([aT, aS, toe], i) => {   // the boot is drawn counter-rotated by the lean: in stage it turns by the toe angle only
-    const { knee, ankle } = legPoints(hipP[i], aT, aS, f), tr = rad(toe), ay = toStage(ankle);
+    const { knee, ankle } = XP ? XP[i] : legPoints(hipP[i], aT, aS, f), tr = rad(XP ? XP[i].toe : toe), ay = toStage(ankle);
     const sn = Math.sin(tr), cs = Math.cos(tr);   // all four boot corners (a boot turned sole-up touches with its instep)
     low = Math.max(low, toStage(knee) + KNEE.knee, ay + 22 * sn + 30 * cs, ay - 58 * sn + 30 * cs, ay + 20 * sn - 4 * cs, ay - 22 * sn - 4 * cs);
   });
@@ -734,8 +747,8 @@ export function puppet(c, o = {}) {
   let ankles = null;
   if (knees) {
     const f = P.short || 1;
-    if (!P.cross) g += fkLeg(c, [hip[0] - 8, hip[1]], knees[0][0], knees[0][1], knees[0][2] + (P.lean || 0), false, f) + fkLeg(c, [hip[0] + 8, hip[1]], knees[1][0], knees[1][1], knees[1][2] + (P.lean || 0), true, f);
-    ankles = knees.map(([aT, aS], i) => legPoints([hip[0] + (i ? 8 : -8), hip[1]], aT, aS, f).ankle);
+    if (!(P.cross || P.crossW > 0)) g += fkLeg(c, [hip[0] - 8, hip[1]], knees[0][0], knees[0][1], knees[0][2] + (P.lean || 0), false, f) + fkLeg(c, [hip[0] + 8, hip[1]], knees[1][0], knees[1][1], knees[1][2] + (P.lean || 0), true, f);
+    ankles = P.cross || P.crossW > 0 ? crossPts(P, knees).map((q) => q.ankle) : knees.map(([aT, aS], i) => legPoints([hip[0] + (i ? 8 : -8), hip[1]], aT, aS, f).ankle);
   } else if (P.feet) {
     // ankle targets are in stage coords (ground = 0, x from the root); bring them into the shifted, leaned, bobbed body frame
     const L = rad(P.lean || 0), co = Math.cos(L), si = Math.sin(L);
@@ -769,10 +782,15 @@ export function puppet(c, o = {}) {
     const f = (p) => `${p[0].toFixed(1)},${p[1].toFixed(1)}`;
     g += panel(`M ${f(a1)} L ${f(a2)} L ${f(a3)} L ${f(a4)} Z`, c.robe, c.pattern) + band(a2[0] - 4, a2[1], a3[0] - 4, a3[1], 16, c.trim || GOLD, 'zigzag');
   }
-  if (knees && P.cross) {   // 盘腿 seated-leg arrangement: the robe is the seat behind; thighs turned out (foreshortened) and the shins
-    // crossing in an X in front of the pelvis, drawn over the robe: far leg first, the near shin on top
-    const hp = (i) => [hip[0] + (i ? 8 : -8), hip[1]], L = (i, part) => fkLeg(c, hp(i), knees[i][0], knees[i][1], knees[i][2] + (P.lean || 0), !!i, P.short || 1, part);
-    g += L(0, 'thigh') + L(0, 'shin') + L(1, 'thigh') + L(1, 'shin');
+  if (knees && (P.cross || P.crossW > 0)) {   // 盘腿 dedicated seated legs, drawn over the robe (the robe is the seat behind them)
+    const X = crossPts(P, knees), fill = (i) => (i ? c.trousers : shadeHex(c.trousers, 0.72));
+    const seg = (a, b, w1, w2, i) => { const dx = b[0] - a[0], dy = b[1] - a[1], L = Math.hypot(dx, dy) || 1, nx = -dy / L, ny = dx / L, f = (p) => `${p[0].toFixed(1)},${p[1].toFixed(1)}`;
+      return panel(`M ${f([a[0] + nx * w1, a[1] + ny * w1])} L ${f([b[0] + nx * w2, b[1] + ny * w2])} L ${f([b[0] - nx * w2, b[1] - ny * w2])} L ${f([a[0] - nx * w1, a[1] - ny * w1])} Z`, fill(i), null); };
+    const cap = (k, i) => `<circle cx="${k[0].toFixed(1)}" cy="${k[1].toFixed(1)}" r="15" fill="${fill(i)}" stroke="${INK}" stroke-width="3"/>` + rivet(k[0], k[1], 4);
+    const boot = (q) => `<g transform="translate(${q.ankle[0].toFixed(1)},${q.ankle[1].toFixed(1)}) rotate(${(-q.toe - (P.lean || 0)).toFixed(1)})">${panel('M -16,-4 L 18,-4 L 22,20 Q 44,20 50,26 L -18,26 Z', c.boots || INK, null, { line: 3 })}<path d="M -17,25 L 49,25" stroke="#D9C49A" stroke-width="7" stroke-linecap="round"/><path d="M -15,-2 L 17,-2" stroke="${GOLD}" stroke-width="5"/></g>`;   // a light sole: the foot shows its underside
+    const [F, N] = X;
+    g += seg(F.hip, F.knee, 24, 18, 0) + cap(F.knee, 0) + seg(N.hip, N.knee, 25, 18, 1) + seg(N.knee, N.ankle, 16, 13, 1) + boot(N) + cap(N.knee, 1)
+      + seg(F.knee, F.ankle, 16, 13, 0) + boot(F);   // far thigh up, near thigh on the floor with its shin folded back on top, the far shin crossing over both
   }
   if (P.lap) g += panel(`M ${-40 * w},-272 L ${118},-266 C ${130},-250 ${128},-232 ${116},-226 L ${-40 * w},-228 Z`, c.robe, c.pattern, { line: 3 }) + band(100, -274, 104, -222, 14, c.trim || GOLD, 'zigzag');   // robe draped over the lap (perched)
   if (P.seated) g += panel(`M ${-70 * w},${hem} L ${110 * w},${hem} L ${110 * w},${hem + 40} L ${-70 * w},${hem + 40} Z`, c.robe, c.pattern) + leg(c, [70, hem + 20], -90, true);
@@ -805,7 +823,8 @@ export function puppet(c, o = {}) {
     const wp = (p) => { const a = rad(holdAng), q = [p[0] * 0.85, p[1] * 0.85]; return [nearArm.hand[0] + q[0] * Math.cos(a) - q[1] * Math.sin(a), nearArm.hand[1] + q[0] * Math.sin(a) + q[1] * Math.cos(a)]; };
     const reach = WEAPON_REACH[hold];
     // soles: the lowest point of each boot on stage (the boot turns by its toe angle only in stage; IK feet stay flat)
-    const soles = ankles ? ankles.map((a, i) => { const A = W0(a), t = rad(knees ? knees[i][2] : 0), cs = Math.cos(t), sn = Math.sin(t);
+    const XS = knees && (P.cross || P.crossW > 0) ? crossPts(P, knees) : null;
+    const soles = ankles ? ankles.map((a, i) => { const A = W0(a), t = rad(XS ? XS[i].toe : knees ? knees[i][2] : 0), cs = Math.cos(t), sn = Math.sin(t);
       return Math.max(...[[-22, 30], [58, 30], [-20, -4], [22, -4]].map(([bx, by]) => A[1] + fy * (-bx * sn + by * cs))); }) : null;
     Object.assign(o.out, { ankles: ankles ? ankles.map(W0) : null, soles, head: W(hr([0, -118])), pose: P, nearHand: W(nearArm.hand), farHand: W(farArm.hand), neck: W(neck), hip: W0(hip), face: { c: W(hr([3, -59])), r: 52 * 1.22 * s * H }, scale: s * H,
       weapon: hold && reach ? { kind: hold, grip: W(nearArm.hand), tip: W(wp([0, reach[0]])), butt: W(wp([0, reach[1]])) } : null });

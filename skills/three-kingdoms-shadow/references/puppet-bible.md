@@ -178,11 +178,15 @@ legs, the chest turns on a round joint plate, and the belt covers the seam. Use 
 
 **Face down.** `prone` boots point their toes into the floor (heels up).
 
-**Cross-legged rig.** `sitCross` sets `cross: true` and `short: [1, 0.7]` (thigh, shin foreshortening). The
-thighs turn out of the screen plane, so the near knee sits high and the far knee low, and the shortened
-shins cross in an X in front of the pelvis. The legs are drawn over the robe (the robe is the seat behind
-them): far thigh, far shin, near thigh, near shin on top. Hips sit on the floor (`seatY: 0`). The knee
-limit is not applied to crossed legs, since their fold is a projection, not a bend.
+**Cross-legged rig (盘腿).** `sitCross` (`cross: true`) does not bend the standing leg rig into a fold: it
+draws a dedicated seated-leg arrangement, `CROSS_LEGS` (body frame, hips at [0, −250]). The pelvis sits on the
+stage (`seatY: 0`, the robe hem on the floor behind). The near thigh lies flat on the floor with its knee well
+forward; the far thigh is turned out and up, so its knee shows above and behind the near one: both bent knees
+read. The shins fold back and cross in front of the pelvis, the far shin over the near one, and both feet rest
+in front of the body with their pale soles showing. Order: far thigh, near thigh, near shin + foot, far shin +
+foot. `crossPts(P, knees)` morphs from the rig's own knee/ankle points to these by `crossW`, so sitting down
+from a squat and standing up again stay continuous; the floor solve uses the same points. The knee limit is
+not applied to crossed legs. Override the layout per shot with `crossLegs`.
 
 **Jumps** (`jumpPose(u, { apex: 'jump' | 'leap', height = 95, from, to })`, u from 0 to 1, about 1.2–1.6 s):
 
