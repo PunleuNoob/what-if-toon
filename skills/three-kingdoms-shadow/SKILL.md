@@ -209,6 +209,15 @@ quality gate → render**. A scene that fails any gate is not rendered.
   `sitStool` (with `seatY`) and `crouch` drop the body until the lowest knee or boot rests on the
   floor. The robe hem never passes through the floor, and on seated poses it drapes over the thigh.
   `blendPose('stand', 'kneelBoth', k)` bends the knee through, for kneeling down and rising.
+- **Puppet physics** (rules and gates in `references/motion-physics.md`):
+  - **Foot locking.** A planted foot never slides. Gaits are driven by distance; stances use `plant` so stepping
+    into a guard or lunge moves the body, not the planted boot.
+  - **Joint limits.** Shoulders, elbows, hips, knees and neck stay in range (no backward knees, no forearm
+    through the trunk); the gates check every pose for every cast member.
+  - **Weight transfer.** Walking hips lean slightly over the loaded foot; `lunge` and `fightReady` carry the
+    hips toward the front foot (`weight`).
+  - **Secondary motion.** Pass `sec: secondary(c, sample, t)` to `puppet()` so beards, hat tails, wide
+    sleeves, robe hems and weapons trail the body a moment and settle. Keep it restrained: a few degrees.
 - **Natural poses and gaits**: greetings (`salute` 拱手, `bowGong`, `beckon`), feelings (`think`,
   `grief`, `laugh`, `rage`, `shade`, `handsBehind`), fighting (`fightReady`, `lunge`, `stagger`),
   ground (`squat`, `sitCross`, `sitGround`), air (`jump`, `leap`) and lying (`fallen`, `prone`). Gaits

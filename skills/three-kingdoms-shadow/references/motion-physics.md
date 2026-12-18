@@ -76,6 +76,56 @@ coming down in front also limits the hip height, so the hips settle onto it with
 Cadence for natural speed (cycles of two steps per second): shuffle 1.1, sneak 0.7, stroll 0.8, walk 1.0,
 march 1.0, brisk 1.05, jog 1.3, run 1.45, sprint 1.6. Test clip: `node lantern/animate.mjs out.mp4 gaits`.
 
+## Puppet physics (`lantern/lantern.mjs`, gates in `node lantern/gates.mjs`)
+
+**1. Foot locking.** A planted foot keeps its world position until it lifts for the next step.
+- Gaits: feet are driven by distance travelled, and every reach is measured from that leg's own hip pivot
+  (8 units either side of the centre, turned by the lean), so the IK never has to clamp a planted foot.
+- Poses: `plant: 'far' | 'near'` keeps that boot where it stands in the standing pose. Stepping into a guard
+  or a lunge moves the body, not the planted boot. A planted stance also puts both boots flat on the floor.
+- Gate: rendered ankles in the walk test drift ≤ 0.5 px during each stance (measured 0.000 px); the planted
+  foot through Guan Yu's stand → guard → lunge blends drifts ≤ 0.5 px (0.000 px).
+
+**2. Joint limits** (`JOINT_LIMITS`, degrees):
+
+| Joint | Range | Meaning |
+|---|---|---|
+| Neck | −30 … 40 | head tilt, + = chin down |
+| Shoulder | −75 … 175 | upper arm from straight down, + forward |
+| Elbow | −4 … 160 | forearm bends forward only |
+| Hip | −60 … 120 | thigh from straight down, relative to the torso |
+| Knee | −176 … 2 | shin bends backward only; no hyperextension |
+
+`jointViolations(pose, character)` also rejects a forearm that would have to cross the whole trunk (near
+elbow behind the back with the hand past the chest, or the far arm the other way). `puppet()` clamps with
+`limitPose()` as a safety net. The gate requires zero violations for every authored pose × every cast
+member and every gait frame.
+
+**3. Weight transfer.**
+- Walking: the hips lean over the loaded foot (`weightShift`, factor `WEIGHT_K` 0.04). In double support the
+  load passes smoothly from the trailing foot to the leading one; in a run's flight the hips travel from the
+  last support to the next. The feet stay locked; the IK legs absorb the shift. Gate: hip speed varies ≤ 25%
+  at cruise (measured ±21%).
+- Stances: `weight` (units, + forward) carries the hips toward the front foot with both feet locked; the legs
+  are re-solved and the hips drop if the back leg would over-reach. `lunge` uses 14, `fightReady` 10. Gate:
+  lunge hips ≥ 55% of the way from the back foot to the front foot.
+
+**4. Secondary motion** (`secondary(c, sample, t)` → `puppet(c, { sec })`). Each part follows its anchor
+through a damped spring started 1.4 s back, so it trails a moment behind the body and settles when it stops.
+All channels are soft-clamped so the puppets keep their carved, handmade look:
+
+| Part | Anchor | Spring | Clamp |
+|---|---|---|---|
+| Beard | chin (+ head turn) | 1.5 Hz, ζ 0.42 | 7° |
+| Headwear tails, ribbons, plume, crown strings | crown of the head | 1.7 Hz, ζ 0.38 | 9° |
+| Wide sleeve cuffs | each hand | 2.2 Hz, ζ 0.36 | 12 units |
+| Robe hem | hips | 2.0 Hz, ζ 0.5 | 8 units |
+| Held weapon | near hand | 3.2 Hz, ζ 0.6 | 4° |
+
+`sample(tt)` returns `{ x, scale, pose, flip }` for any time, so a scene passes the same functions it already
+uses to place the puppet. Gate: every channel inside its clamp, and settled (≤ 0.3) once the body stops.
+Tight sleeves do not flap; rigid hats (court, official, topknot) have no tails.
+
 ## Horse animation (gait quality gates)
 
 `node lantern/gates.mjs` also checks each animal's gait at steady speed over three strides:

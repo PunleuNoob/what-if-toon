@@ -83,7 +83,8 @@ function eye(kind) {
   if (kind === 'gentle') return `<path d="M 12,-70 Q 24,-77 36,-71 Q 24,-65 12,-70 Z" fill="#FFF8E6" stroke="${INK}" stroke-width="2.5"/><circle cx="27" cy="-70.5" r="3.6" fill="${INK}"/><path d="M 12,-82 Q 24,-88 36,-82" fill="none" stroke="${INK}" stroke-width="3" stroke-linecap="round"/>`;
   return `<path d="M 12,-70 Q 24,-78 36,-70 Q 24,-64 12,-70 Z" fill="${INK}"/><path d="M 10,-82 Q 24,-88 38,-82" fill="none" stroke="${INK}" stroke-width="3.5" stroke-linecap="round"/>`;
 }
-function beard(kind, c = INK) {
+function beard(kind, c = INK, rot = 0) {
+  const R = (o) => (rot ? `<g transform="rotate(${rot.toFixed(2)},24,-26)">${o}</g>` : o);   // secondary motion: swings from the chin
   const B = {
     long: 'M 38,-30 C 34,-6 30,30 18,70 C 12,40 4,10 2,-12 Z',
     flowing: 'M 42,-34 C 60,0 66,60 58,130 C 44,90 26,50 0,0 C 16,-8 30,-16 42,-34 Z',
@@ -98,26 +99,28 @@ function beard(kind, c = INK) {
     let o = `<path d="M 44,-34 C 34,-14 16,-8 2,-6 C 20,0 40,-8 44,-34 Z" fill="${col}" stroke="${INK}" stroke-width="2"/>`;
     for (let i = 0; i < n; i++) {
       const sx = 4 + i * 6, len = (kind === 'white' ? 90 : 130) - Math.abs(i - 5) * 9;
-      o += `<path d="M ${sx},${-12 + i * -2} C ${sx + 10},${len * 0.4} ${sx + 18 + i * 2},${len * 0.75} ${sx + 26 + i * 3},${len}" fill="none" stroke="${INK}" stroke-width="5.5" stroke-linecap="round"/>` +
-        `<path d="M ${sx},${-12 + i * -2} C ${sx + 10},${len * 0.4} ${sx + 18 + i * 2},${len * 0.75} ${sx + 26 + i * 3},${len}" fill="none" stroke="${col}" stroke-width="4" stroke-linecap="round"/>`;
+      const sk = rot * (0.6 + i * 0.08);   // strand tips trail a little more than the roots
+      o += `<g transform="rotate(${sk.toFixed(2)},${sx},${-12 + i * -2})"><path d="M ${sx},${-12 + i * -2} C ${sx + 10},${len * 0.4} ${sx + 18 + i * 2},${len * 0.75} ${sx + 26 + i * 3},${len}" fill="none" stroke="${INK}" stroke-width="5.5" stroke-linecap="round"/>` +
+        `<path d="M ${sx},${-12 + i * -2} C ${sx + 10},${len * 0.4} ${sx + 18 + i * 2},${len * 0.75} ${sx + 26 + i * 3},${len}" fill="none" stroke="${col}" stroke-width="4" stroke-linecap="round"/></g>`;
     }
     return o;
   }
   if (!B[kind]) return '';
-  return `<path d="${B[kind]}" fill="${c}" stroke="${INK}" stroke-width="2" stroke-linejoin="round"/>` +
-    (kind === 'flowing' || kind === 'long' ? `<path d="M 30,-20 C 28,20 24,50 20,70 M 20,-14 C 18,20 16,40 14,56" fill="none" stroke="#F7E7B0" stroke-width="1.5" opacity=".35"/>` : '');
+  return R(`<path d="${B[kind]}" fill="${c}" stroke="${INK}" stroke-width="2" stroke-linejoin="round"/>` +
+    (kind === 'flowing' || kind === 'long' ? `<path d="M 30,-20 C 28,20 24,50 20,70 M 20,-14 C 18,20 16,40 14,56" fill="none" stroke="#F7E7B0" stroke-width="1.5" opacity=".35"/>` : ''));
 }
-function hat(kind, c) {
+function hat(kind, c, rot = 0) {
+  const T = (px, py, o) => (rot ? `<g transform="rotate(${rot.toFixed(2)},${px},${py})">${o}</g>` : o);   // tails, ribbons, plumes trail the head
   const H = {
-    scholar: `<path d="M -42,-88 C -40,-122 30,-130 34,-100 L 30,-90 L -42,-86 Z" fill="${INK}" stroke="${INK}" stroke-width="3"/><path d="M -44,-100 C -80,-104 -92,-92 -96,-80 C -80,-88 -62,-92 -44,-92 Z" fill="${INK}"/><path d="M -40,-92 C -70,-80 -80,-64 -82,-52 C -66,-64 -52,-74 -38,-82 Z" fill="${INK}" opacity=".9"/>`,
-    scarf: `<path d="M -46,-60 C -52,-120 30,-134 40,-92 L 36,-82 C 10,-92 -20,-88 -38,-72 L -36,-40 C -46,-40 -50,-50 -46,-60 Z" fill="${c}" fill-opacity=".95" stroke="${INK}" stroke-width="3.5"/><path d="M -36,-70 C -60,-50 -66,-20 -62,6 C -52,-14 -44,-36 -30,-54 Z" fill="${c}" stroke="${INK}" stroke-width="3"/><path d="M -46,-60 C -52,-120 30,-134 40,-92" fill="url(#p-clouds)" opacity=".5"/>`,
-    band: `<path d="M -44,-78 C -40,-112 30,-120 40,-88 L 38,-76 C 10,-86 -20,-86 -44,-70 Z" fill="${INK}"/><path d="M -46,-80 L 40,-92 L 42,-80 L -46,-68 Z" fill="${c}" stroke="${INK}" stroke-width="3"/><path d="M -46,-80 L 40,-92 L 42,-80 L -46,-68 Z" fill="url(#p-leopard)" opacity=".7"/><path d="M -46,-74 L -70,-60 L -60,-74 L -76,-80 Z" fill="${c}" stroke="${INK}" stroke-width="2.5"/>`,
-    yellow: `<path d="M -46,-62 C -50,-120 34,-130 40,-90 L 36,-80 C 6,-90 -24,-84 -40,-68 Z" fill="${c}" stroke="${INK}" stroke-width="3.5"/><path d="M -46,-62 C -50,-120 34,-130 40,-90" fill="url(#p-talisman)" opacity=".5"/><path d="M -44,-70 Q -70,-60 -78,-36 Q -62,-50 -46,-56 Z" fill="${c}" stroke="${INK}" stroke-width="2.5"/>`,
+    scholar: `<path d="M -42,-88 C -40,-122 30,-130 34,-100 L 30,-90 L -42,-86 Z" fill="${INK}" stroke="${INK}" stroke-width="3"/>${T(-42, -94, `<path d="M -44,-100 C -80,-104 -92,-92 -96,-80 C -80,-88 -62,-92 -44,-92 Z" fill="${INK}"/><path d="M -40,-92 C -70,-80 -80,-64 -82,-52 C -66,-64 -52,-74 -38,-82 Z" fill="${INK}" opacity=".9"/>`)}`,
+    scarf: `<path d="M -46,-60 C -52,-120 30,-134 40,-92 L 36,-82 C 10,-92 -20,-88 -38,-72 L -36,-40 C -46,-40 -50,-50 -46,-60 Z" fill="${c}" fill-opacity=".95" stroke="${INK}" stroke-width="3.5"/>${T(-34, -66, `<path d="M -36,-70 C -60,-50 -66,-20 -62,6 C -52,-14 -44,-36 -30,-54 Z" fill="${c}" stroke="${INK}" stroke-width="3"/>`)}<path d="M -46,-60 C -52,-120 30,-134 40,-92" fill="url(#p-clouds)" opacity=".5"/>`,
+    band: `<path d="M -44,-78 C -40,-112 30,-120 40,-88 L 38,-76 C 10,-86 -20,-86 -44,-70 Z" fill="${INK}"/><path d="M -46,-80 L 40,-92 L 42,-80 L -46,-68 Z" fill="${c}" stroke="${INK}" stroke-width="3"/><path d="M -46,-80 L 40,-92 L 42,-80 L -46,-68 Z" fill="url(#p-leopard)" opacity=".7"/>${T(-46, -74, `<path d="M -46,-74 L -70,-60 L -60,-74 L -76,-80 Z" fill="${c}" stroke="${INK}" stroke-width="2.5"/>`)}`,
+    yellow: `<path d="M -46,-62 C -50,-120 34,-130 40,-90 L 36,-80 C 6,-90 -24,-84 -40,-68 Z" fill="${c}" stroke="${INK}" stroke-width="3.5"/><path d="M -46,-62 C -50,-120 34,-130 40,-90" fill="url(#p-talisman)" opacity=".5"/>${T(-45, -64, `<path d="M -44,-70 Q -70,-60 -78,-36 Q -62,-50 -46,-56 Z" fill="${c}" stroke="${INK}" stroke-width="2.5"/>`)}`,
     crown: `<path d="M -36,-92 L 30,-92 L 26,-120 L -32,-120 Z" fill="${INK}"/><rect x="-62" y="-132" width="120" height="12" rx="3" fill="${c}" stroke="${INK}" stroke-width="3"/>` +
-      Array.from({ length: 5 }, (_, i) => `<line x1="${36 + i * 5}" y1="-120" x2="${36 + i * 5}" y2="-70" stroke="${INK}" stroke-width="1.5"/><circle cx="${36 + i * 5}" cy="${-110 + (i % 2) * 10}" r="2.6" fill="${GOLD}"/><circle cx="${36 + i * 5}" cy="${-90 + (i % 2) * 8}" r="2.6" fill="#B3261E"/>`).join('') +
+      T(46, -120, Array.from({ length: 5 }, (_, i) => `<line x1="${36 + i * 5}" y1="-120" x2="${36 + i * 5}" y2="-70" stroke="${INK}" stroke-width="1.5"/><circle cx="${36 + i * 5}" cy="${-110 + (i % 2) * 10}" r="2.6" fill="${GOLD}"/><circle cx="${36 + i * 5}" cy="${-90 + (i % 2) * 8}" r="2.6" fill="#B3261E"/>`).join('')) +
       `<line x1="-58" y1="-120" x2="-58" y2="-80" stroke="${INK}" stroke-width="1.5"/><circle cx="-58" cy="-92" r="3" fill="${GOLD}"/>`,
     court: `<path d="M -42,-86 L -36,-150 L 26,-150 L 32,-92 Z" fill="${INK}" stroke="${INK}" stroke-width="3"/><path d="M -36,-150 L 26,-150 L 24,-136 L -36,-136 Z" fill="${c}"/><path d="M -42,-100 L 32,-104" stroke="${GOLD}" stroke-width="3"/>`,
-    helmet: `<path d="M -46,-60 C -52,-126 36,-136 42,-86 L 40,-70 L 24,-84 C 0,-92 -26,-88 -42,-58 Z" fill="${INK}" stroke="${INK}" stroke-width="3"/><path d="M -46,-60 C -52,-126 36,-136 42,-86" fill="url(#p-scales)" opacity=".35"/><path d="M -4,-122 C -20,-170 -60,-176 -84,-150 C -60,-152 -36,-146 -14,-118 Z" fill="${c}" stroke="${INK}" stroke-width="3"/><path d="M -40,-70 L -50,-30 L -36,-36 Z" fill="${INK}"/>`,
+    helmet: `<path d="M -46,-60 C -52,-126 36,-136 42,-86 L 40,-70 L 24,-84 C 0,-92 -26,-88 -42,-58 Z" fill="${INK}" stroke="${INK}" stroke-width="3"/><path d="M -46,-60 C -52,-126 36,-136 42,-86" fill="url(#p-scales)" opacity=".35"/>${T(-8, -120, `<path d="M -4,-122 C -20,-170 -60,-176 -84,-150 C -60,-152 -36,-146 -14,-118 Z" fill="${c}" stroke="${INK}" stroke-width="3"/>`)}<path d="M -40,-70 L -50,-30 L -36,-36 Z" fill="${INK}"/>`,
     official: `<path d="M -42,-88 C -40,-124 30,-130 34,-100 L 30,-90 L -42,-86 Z" fill="${INK}"/><rect x="-74" y="-104" width="140" height="8" rx="4" fill="${INK}"/>`,
     topknot: `<path d="M -40,-80 C -40,-112 26,-118 34,-96 L -40,-74 Z" fill="${INK}"/><circle cx="-14" cy="-118" r="14" fill="${INK}"/><rect x="-30" y="-122" width="32" height="6" fill="${c || GOLD}"/>`,
   };
@@ -132,13 +135,13 @@ function facePaint(kind) {
 }
 const mouth = (kind) => kind === 'smile' ? `<path d="M 26,-34 Q 34,-30 40,-36" fill="none" stroke="${INK}" stroke-width="2.5" stroke-linecap="round"/>` : kind === 'shout' ? `<path d="M 30,-40 L 42,-36 L 32,-28 Z" fill="${INK}"/>` : '';
 
-export function head(c) {
+export function head(c, sec = {}) {
   let s = c.hollow
     ? `<path d="${FACE}" fill="${c.face}" fill-opacity=".38"/><path d="${FACE}" fill="none" stroke="${INK}" stroke-width="6" stroke-linejoin="round"/><path d="M 40,-72 L 50,-54 L 41,-50 L 44,-42 L 40,-37 L 42,-30" fill="none" stroke="${c.face}" stroke-width="2" opacity=".9"/>`
     : panel(FACE, c.face, null, { op: 0.96, line: 3.5, rim: false });
   s += facePaint(c.paint) + `<g transform="translate(24,-72) scale(1.3) translate(-24,72)">${eye(c.eye)}</g>` + mouth(c.mouth);
   s += `<path d="M 40,-50 L 46,-52" stroke="${INK}" stroke-width="2"/>`; // nostril line
-  s += beard(c.beard, c.beardColor) + hat(c.hat, c.hatColor);
+  s += beard(c.beard, c.beardColor, sec.beard || 0) + hat(c.hat, c.hatColor, sec.hat || 0);
   s += `<circle cx="-14" cy="-56" r="6" fill="none" stroke="${INK}" stroke-width="2" opacity=".6"/>`; // ear
   return s;
 }
@@ -182,27 +185,28 @@ Object.assign(POSES, {
   bowGong: { head: 16, arms: reach([136, -440], [150, -444]), legs: [0, 0], lean: 26, knees: [[-2, -2, 0], [4, 4, 0]] },          // deep bow with cupped hands
   think: { head: 8, arms: reach([70, -350], [62, -548]), legs: [0, 0], lean: 3, knees: [[-4, -4, 0], [2, 2, 0]] },                 // hand to chin, the other arm across the waist
   grief: { head: 22, arms: reach([66, -560], [78, -572]), legs: [0, 0], lean: 12, knees: [[-2, -10, 0], [14, 6, 0]] },             // weeping into the sleeves
-  laugh: { head: -22, arms: reach([40, -330], [56, -320]), legs: [0, 0], lean: -9, knees: [[-8, -8, 0], [8, 8, 0]] },              // head thrown back, hands on the belly
+  laugh: { head: -22, arms: reach([70, -310], [90, -300]), legs: [0, 0], lean: -9, knees: [[-8, -8, 0], [8, 8, 0]] },              // head thrown back, hands on the belly
   rage: { head: -6, arms: [24, 50, 150, 30], legs: [0, 0], lean: 8, knees: [[-16, -16, 0], [16, 10, 0]] },                         // fist raised, wide planted stance
   beckon: { head: -4, arms: [10, 24, 96, 70], legs: [0, 0], lean: 2, knees: [[-4, -4, 0], [4, 4, 0]] },                           // calling someone over
   shade: { head: -16, arms: [16, 30, ...armTo([96, -588])], legs: [0, 0], lean: -3, knees: [[-4, -4, 0], [6, 6, 0]] },             // hand shading the eyes, looking far off
-  handsBehind: { head: -2, arms: [-34, 50, -28, 56], legs: [0, 0], lean: 3, knees: [[-3, -3, 0], [3, 3, 0]] },                     // the strategist's calm
-  fightReady: { head: -4, arms: [44, 62, 70, 36], legs: [0, 0], lean: 8, knees: [[-26, -8, 0], [36, 6, 0]] },                      // knees soft, weight low
-  lunge: { head: -6, arms: [-30, 20, 88, 4], legs: [0, 0], lean: 14, knees: [[-44, -44, 0], [64, -6, 0]] },                        // front knee over the foot, back leg long
+  handsBehind: { head: -2, arms: reach([-62, -300], [-70, -300]), legs: [0, 0], lean: 3, knees: [[-3, -3, 0], [3, 3, 0]] },                     // the strategist's calm
+  fightReady: { head: -4, arms: [44, 62, 70, 36], legs: [0, 0], lean: 8, knees: [[-26, -30, 0], [36, 6, 0]], plant: 'far', weight: 10 },                      // knees soft, weight low
+  lunge: { head: -6, arms: [-30, 20, 88, 4], legs: [0, 0], lean: 14, knees: [[-44, -44, 0], [64, -6, 0]], plant: 'far', weight: 14 },                        // front knee over the foot, back leg long
   squat: { head: -2, arms: [40, 50, 50, 46], legs: [0, 0], lean: 22, knees: [[98, -58, 0], [104, -54, 0]] },                       // heels down, at the campfire
-  sitCross: { head: 0, arms: [26, 66, 36, 62], legs: [0, 0], lean: -2, knees: [[86, -100, -90], [90, -96, -90]] },                 // 盘腿 cross-legged on a mat
+  sitCross: { head: 0, arms: [26, 66, 36, 62], legs: [0, 0], lean: -2, knees: [[86, -88, -90], [90, -84, -90]] },                 // 盘腿 cross-legged on a mat
   sitGround: { head: 0, arms: [-44, 10, -38, 10], legs: [0, 0], lean: -16, knees: [[86, 84, 6], [90, 88, 6]] },                    // legs out, leaning back on the hands
   jump: { head: -6, arms: [140, 20, 150, 16], legs: [0, 0], lean: 6, air: 90, knees: [[76, -62, -20], [96, -40, -10]] },          // airborne, knees tucked
   leap: { head: -8, arms: [-30, 30, 110, 10], legs: [0, 0], lean: 18, air: 60, knees: [[-50, -60, -20], [80, 10, 0]] },            // a striding leap over a gap
-  stagger: { head: 20, arms: [40, 70, ...armTo([50, -400])], legs: [0, 0], lean: 18, knees: [[-20, -20, 0], [40, -10, 0]] },       // wounded, hand to the chest
-  fallen: { head: -12, arms: [4, 10, -8, 14], legs: [0, 0], lean: -90, hem: -110, knees: [[8, 14, 0], [-2, 0, 0]] },              // lying on the back
+  stagger: { head: 20, arms: [40, 70, ...armTo([90, -320])], legs: [0, 0], lean: 18, knees: [[-20, -20, 0], [40, -10, 0]] },       // wounded, hand to the chest
+  fallen: { head: -12, arms: [4, 10, -8, 14], legs: [0, 0], lean: -90, hem: -110, knees: [[8, 6, 0], [-2, -4, 0]] },              // lying on the back
   prone: { head: 10, arms: [150, 10, 160, 6], legs: [0, 0], lean: 90, hem: -110, knees: [[-4, -10, 60], [2, 0, 60]] },            // face down, arms out
 });
 
 export function blendPose(a, b, k) {
   const A = typeof a === 'string' ? POSES[a] : a, B = typeof b === 'string' ? POSES[b] : b;
   const m = (x, y) => x + (y - x) * k;
-  const r = { head: m(A.head, B.head), arms: A.arms.map((v, i) => m(v, B.arms[i])), legs: A.legs.map((v, i) => m(v, B.legs[i])), lean: m(A.lean || 0, B.lean || 0), seated: B.seated, air: m(A.air || 0, B.air || 0) };
+  const r = { head: m(A.head, B.head), arms: A.arms.map((v, i) => m(v, B.arms[i])), legs: A.legs.map((v, i) => m(v, B.legs[i])), lean: m(A.lean || 0, B.lean || 0), seated: B.seated, air: m(A.air || 0, B.air || 0), weight: m(A.weight || 0, B.weight || 0) };
+  const pl = B.plant || A.plant; if (pl) r.plant = pl;   // the planted foot stays put through the blend
   if ((A.knees || B.knees) && !A.feet && !B.feet) { const kn = (P) => P.knees || P.legs.map((a) => [a, a, 0]); r.knees = kn(A).map((L, i) => L.map((v, j) => m(v, kn(B)[i][j]))); }   // kneel down / rise: the knee bends through
   if (A.feet && B.feet) { r.feet = A.feet.map((f, i) => [m(f[0], B.feet[i][0]), m(f[1], B.feet[i][1])]); r.bob = m(A.bob, B.bob); r.toe = A.toe.map((v, i) => m(v, B.toe[i])); }
   else if (A.feet || B.feet) { const W = A.feet ? A : B; Object.assign(r, { feet: W.feet, bob: W.bob, toe: W.toe }); } // arms/head blend, feet stay planted
@@ -252,26 +256,48 @@ export function footAt(dist, off, g) {
 }
 // Hip height above the ankles (puppet units) at a distance: inverted pendulum over the stance foot,
 // sink for bent-knee gaits, a dip as a running stance leg loads, a parabola in the airborne phase.
-export function hipHeight(F, g, dist = 0) {
-  const legH = LEG.ankleY - LEG.hipY, top = legH - (g.sink || 0);
-  const edge = Math.min(top, Math.sqrt(REACH * REACH - (g.duty * g.stride) ** 2));
+// F: [far, near] feet relative to the hip centre; each leg pivots 8 units either side of it (turned by the lean),
+// so every reach is measured from that leg's own hip.
+export function hipHeight(F, g, dist = 0, lean = 0) {
+  const legH = LEG.ankleY - LEG.hipY, top = legH - (g.sink || 0), co = Math.cos(rad(lean)), si = Math.sin(rad(lean));
+  const piv = [[-8 * co, -8 * si], [8 * co, 8 * si]];   // stage offset of each leg's hip (y down)
+  F = F.map((f, i) => ({ ...f, x: f.x - piv[i][0], dy: piv[i][1] }));
+  const edge = Math.min(top, Math.sqrt(REACH * REACH - (g.duty * g.stride * (1 - WEIGHT_K) + 8) ** 2) - 8 * Math.abs(si));   // the hips sit over the toe-off / landing foot by the weight shift
   let h = Infinity, air = true;
-  for (const f of F) if (f.stance) { air = false; h = Math.min(h, Math.min(top, Math.sqrt(REACH * REACH - f.x * f.x)) - (g.comp || 0) * Math.sin(Math.PI * f.sp)); }
+  for (const f of F) if (f.stance) { air = false; h = Math.min(h, Math.min(top, Math.sqrt(REACH * REACH - f.x * f.x) + f.dy) - (g.comp || 0) * Math.sin(Math.PI * f.sp)); }
   // a swinging foot must still reach its target: as it comes down in front, the hips settle onto it
   // (no pop at heel strike)
-  const reach = (f) => (Math.abs(f.x) < REACH ? f.lift + Math.sqrt(REACH * REACH - f.x * f.x) : -Infinity);
+  const reach = (f) => (Math.abs(f.x) < REACH ? f.lift + Math.sqrt(REACH * REACH - f.x * f.x) + f.dy : -Infinity);
   for (const f of F) if (!f.stance && (!g.pump || f.u > 0.5)) h = Math.min(h, reach(f));   // a running toe-off foot rises with the body instead
   if (!air) return { h, air: false };
-  // both feet off the ground (duty < .5): flight runs from one toe-off to the other foot's landing
+  // both feet off the ground (duty < .5): flight runs from one toe-off to the other foot's landing, from the
+  // hip height at that leg's toe-off to the height at the other leg's touchdown, plus the flight arc
   const q = (((dist / (2 * g.stride)) % 0.5) + 0.5) % 0.5, uf = Math.max(0, Math.min(1, (q - g.duty) / (0.5 - g.duty)));
-  return { h: Math.min(h, edge + 4 * (g.flight || 0) * uf * (1 - uf)), air: true, uf };
+  const X = g.duty * g.stride * (1 - WEIGHT_K), ti = F[0].u < F[1].u ? 0 : 1, li = 1 - ti;
+  const at = (i, x) => Math.min(top, Math.sqrt(REACH * REACH - (x - piv[i][0]) ** 2) + piv[i][1]);
+  const h0 = at(ti, -X), h1 = at(li, X);
+  void edge;
+  return { h: Math.min(h, h0 + (h1 - h0) * uf + 4 * (g.flight || 0) * uf * (1 - uf)), air: true, uf };
+}
+// Weight transfer: the hips lean over the loaded foot. In double support the load passes smoothly from the
+// trailing foot to the leading one; in a run's flight the hips travel from the last support to the next.
+// The planted feet do not move: puppet() moves the body by `shift` and the IK legs absorb it.
+export const WEIGHT_K = 0.04;   // slight: hip speed varies about ±20% through the steps
+export function weightShift(F, g, dist) {
+  const ov = g.duty > 0.5 ? (g.duty - 0.5) / g.duty : 0, X = g.duty * g.stride;   // ov: double support, in stance progress
+  let sw = 0, sx = 0;
+  for (const f of F) if (f.stance) { const w = ov ? Math.min(smooth(Math.min(1, f.sp / ov)), smooth(Math.min(1, (1 - f.sp) / ov))) : 1; sw += w; sx += w * f.x; }
+  if (sw > 1e-6) return WEIGHT_K * sx / sw;
+  const q = (((dist / (2 * g.stride)) % 0.5) + 0.5) % 0.5, uf = Math.max(0, Math.min(1, (q - g.duty) / (0.5 - g.duty)));
+  return WEIGHT_K * X * (2 * smooth(uf) - 1);
 }
 // walkPose(dist, gait) → pose usable by puppet(); dist in puppet units (stage px / scale).
 export function walkPose(dist, gait = 'walk', base = 'stand') {
   const g = typeof gait === 'string' ? GAITS[gait] : gait;
   const F = [footAt(dist, 0.5, g), footAt(dist, 0, g)];           // [far, near]
   const legH = LEG.ankleY - LEG.hipY;
-  const { h, air } = hipHeight(F, g, dist);
+  const shift = weightShift(F, g, dist);
+  const { h, air } = hipHeight(F.map((f) => ({ ...f, x: f.x - shift })), g, dist, (POSES[base].lean || 0) + g.lean);   // hip-relative feet
   // arms are at their extremes when the legs are most split (contact for walks, mid-flight for runs),
   // opposite to the legs, trailing them slightly: near foot forward → near arm back.
   const split = g.duty < 0.5 ? (g.duty + 0.5) / 2 - 0.5 : 0;
@@ -279,11 +305,11 @@ export function walkPose(dist, gait = 'walk', base = 'stand') {
   const B = POSES[base];
   const sw = g.arm * Math.cos(ph);
   const arms = g.pump
-    ? [8 + sw, 84 - 0.4 * sw, 8 - sw, 84 + 0.4 * sw]                // running: elbows ~85°, the arm opposite the leg
+    ? [8 + sw, 84 + 0.3 * Math.max(0, sw) - 0.9 * Math.max(0, -sw), 8 - sw, 84 + 0.3 * Math.max(0, -sw) - 0.9 * Math.max(0, sw)]   // running: elbows ~85°, opening on the back swing
     : [B.arms[0] + sw, B.arms[1] + 4 + 0.3 * Math.max(0, sw), B.arms[2] - sw, B.arms[3] + 4 + 0.3 * Math.max(0, -sw)];
   return {
     head: B.head - (g.pump ? 0.4 * g.lean : 0) + (g.sink ? 6 : 0), lean: (B.lean || 0) + g.lean, seated: false, legs: [0, 0], arms,
-    feet: F.map((f) => [f.x, -f.lift]), toe: F.map((f) => f.toe), bob: legH - h, air, gait: g, _F: F, ...(g.hem ? { hem: g.hem } : {}),
+    feet: F.map((f) => [f.x, -f.lift]), toe: F.map((f) => f.toe), bob: legH - h, shift, air, gait: g, _F: F, ...(g.hem ? { hem: g.hem } : {}),
   };
 }
 // Distance along an eased path: accelerate over `ease` seconds, cruise, decelerate, and land the stop
@@ -302,7 +328,7 @@ POSES.walkB = walkPose(1.15 * 140 + 0.15 * 140);
 // rod-pulled ease: slight lag then overshoot (puppet physics)
 export const rodEase = (k) => { k = Math.max(0, Math.min(1, k)); const c = 1.4; return 1 + (c + 1) * Math.pow(k - 1, 3) + c * Math.pow(k - 1, 2); };
 
-function arm(c, sh, a1, a2, near) {
+function arm(c, sh, a1, a2, near, sl = 0) {
   const L1 = 120 * (c.armLen || 1), L2 = 112 * (c.armLen || 1);
   const sw = c.sleeve === 'wide' ? 66 : c.sleeve === 'long' ? 76 : 40;
   const fill = near ? c.robe : shadeHex(c.robe, 0.72);
@@ -312,7 +338,7 @@ function arm(c, sh, a1, a2, near) {
   const fw = sw / 2;
   const fore = c.sleeve === 'tight' || !c.sleeve
     ? `M -20,0 L 20,0 L 16,${L2} L -16,${L2} Z`
-    : `M -18,0 L 18,0 L ${fw * 0.8},${L2 + 4} L ${-fw},${L2 + 10} Z`;
+    : `M -18,0 L 18,0 L ${(fw * 0.8 + sl).toFixed(2)},${L2 + 4} L ${(-fw + 1.3 * sl).toFixed(2)},${L2 + 10} Z`;   // sl: the cuff trails (secondary motion)
   const hand = c.sleeve === 'long' ? '' : `<path d="M -10,${L2 + 2} C -12,${L2 + 16} -8,${L2 + 30} 2,${L2 + 34} C 8,${L2 + 36} 12,${L2 + 32} 10,${L2 + 26} L 4,${L2 + 22} L 16,${L2 + 16} C 18,${L2 + 10} 14,${L2 + 6} 10,${L2 + 8} L 10,${L2 + 2} Z" fill="${c.face}" stroke="${INK}" stroke-width="3" stroke-linejoin="round"/><path d="M 0,${L2 + 14} L 6,${L2 + 22}" stroke="${INK}" stroke-width="1.6"/>`;
   const svg = `<g transform="translate(${sh[0]},${sh[1]}) rotate(${-a1})">${panel(up, fill, pat)}${rivet(0, 0)}` +
     `<g transform="translate(0,${L1}) rotate(${-a2})">${panel(fore, fill, pat)}${band(-22, L2 - 30, 22, L2 - 30, 18, c.cuff || c.trim || GOLD, 'zigzag')}${hand}${rivet(0, 0)}</g></g>`;
@@ -336,10 +362,10 @@ function ikLeg(c, hip, ank, toe, near) {
   const sh = `M -20,0 L 21,0 L 18,${L2 + 4} L -17,${L2 + 4} Z`;
   const boot = `M -20,-4 L 22,-4 L 26,24 Q 52,24 58,30 L -22,30 Z`;
   const ax = hip[0] + dx, ay = hip[1] + dy;
-  return `<g transform="translate(${hip[0]},${hip[1]}) rotate(${-aT})">${panel(th, fill, null)}</g>` +
+  return { ankle: [ax, ay], svg: `<g transform="translate(${hip[0]},${hip[1]}) rotate(${-aT})">${panel(th, fill, null)}</g>` +
     `<g transform="translate(${hip[0] + kx},${hip[1] + ky}) rotate(${-aS})">${panel(sh, fill, null)}</g>` +
     `<g transform="translate(${ax},${ay}) rotate(${-toe})">${panel(boot, c.boots || INK, null, { line: 3 })}</g>` +
-    rivet(hip[0] + kx, hip[1] + ky, 4);
+    rivet(hip[0] + kx, hip[1] + ky, 4) };
 }
 // Jointed leg (thigh → knee → shin → boot), angles in degrees from straight down, + = forward.
 // Used by every standing, kneeling and sitting pose, so the knee is a real pinned joint.
@@ -393,6 +419,144 @@ function weapon(kind, [x, y], ang) {
   return `<g transform="translate(${x},${y}) rotate(${ang}) scale(.85)">${W[kind]}</g>`;
 }
 
+
+// ---------------- puppet physics ----------------
+// Joint limits (degrees). shoulder: upper arm from straight down, + forward; elbow: forearm relative to the
+// upper arm, bends forward only; hip: thigh from straight down relative to the torso; knee: shin relative to
+// the thigh, bends backward only (≤ 2° straightening); neck: head tilt, + = chin down.
+export const JOINT_LIMITS = { neck: [-30, 40], shoulder: [-75, 175], elbow: [-4, 160], hip: [-60, 120], knee: [-176, 2] };
+const kneesOf = (P) => (!P.feet && !P.seated ? (P.knees || P.legs.map((a) => [a, a, 0])) : null);
+const armPts = (c, sh, a1, a2) => {
+  const L1 = 120 * (c.armLen || 1), L2 = 112 * (c.armLen || 1), e = [sh[0] + L1 * Math.sin(rad(a1)), sh[1] + L1 * Math.cos(rad(a1))];
+  return { elbow: e, hand: [e[0] + (L2 + 18) * Math.sin(rad(a1 + a2)), e[1] + (L2 + 18) * Math.cos(rad(a1 + a2))] };
+};
+// Every joint outside its range, plus forearms that would have to pass through the torso: a near forearm
+// whose elbow is behind the back but whose hand comes out past the chest (it would cross the whole trunk),
+// or a far forearm the other way.
+export function jointViolations(P, c = {}) {
+  const v = [], L = JOINT_LIMITS;
+  const chk = (joint, side, val) => { const [lo, hi] = L[joint]; if (val < lo - 0.05 || val > hi + 0.05) v.push({ joint, side, value: +val.toFixed(1), limit: [lo, hi] }); };
+  chk('neck', '', P.head || 0);
+  const hem = P.hem ?? -110, w = c.build === 'broad' ? 1.22 : c.build === 'slim' ? 0.92 : 1;
+  [['far', [-6, -470]], ['near', [10, -470]]].forEach(([side, sh], i) => {
+    const a1 = P.arms[2 * i], a2 = P.arms[2 * i + 1];
+    chk('shoulder', side, a1); chk('elbow', side, a2);
+    const { elbow: e, hand: h } = armPts(c, sh, a1, a2), inRows = (p) => p[1] > -480 && p[1] < hem;
+    const back = -44 * w, front = 46 * w;
+    if (side === 'near' && e[0] < back - 6 && h[0] > front && inRows(e) && inRows(h)) v.push({ joint: 'torso', side, value: +h[0].toFixed(0), limit: 'forearm through the back' });
+    if (side === 'far' && e[0] > front + 6 && h[0] < back && inRows(e) && inRows(h)) v.push({ joint: 'torso', side, value: +h[0].toFixed(0), limit: 'forearm through the chest' });
+  });
+  const kn = kneesOf(P);
+  if (kn) kn.forEach(([aT, aS], i) => { const side = i ? 'near' : 'far'; chk('hip', side, aT); chk('knee', side, aS - aT); });
+  return v;
+}
+// Clamp a pose into the joint limits (safety net; authored poses are kept inside them by the gates).
+export function limitPose(P) {
+  const L = JOINT_LIMITS, cl = (v, [lo, hi]) => Math.max(lo, Math.min(hi, v));
+  const r = { ...P, head: cl(P.head || 0, L.neck), arms: P.arms.map((v, i) => cl(v, i % 2 ? L.elbow : L.shoulder)) };
+  if (P.knees) r.knees = P.knees.map(([aT, aS, toe]) => { const t = cl(aT, L.hip); return [t, t + cl(aS - t, L.knee), toe]; });
+  return r;
+}
+
+// Leg solve for jointed poses. Foot locking: `plant: 'far' | 'near'` keeps that foot's ankle where it stands
+// in the standing pose, so stepping into a lunge or a guard moves the body, never the planted boot. Weight
+// transfer: `weight` (units, + forward) carries the hips toward the front foot while both feet stay locked;
+// the legs are re-solved (2-bone IK, knees forward) and the hips drop if the back leg would over-reach.
+export const PLANT_REF = { far: -8 + 220 * Math.sin(rad(-4)), near: 8 + 220 * Math.sin(rad(4)) };
+const LEG_REACH = KNEE.thigh + KNEE.shin - 0.6;
+function ikAngles(v) {   // body-frame hip → ankle vector → [thigh, shin] (knee forward)
+  const L1 = KNEE.thigh, L2 = KNEE.shin, d = Math.min(LEG_REACH, Math.hypot(v[0], v[1]));
+  const phi = Math.atan2(v[0], v[1]) * 180 / Math.PI, al = Math.acos(Math.max(-1, Math.min(1, (L1 * L1 + d * d - L2 * L2) / (2 * L1 * d)))) * 180 / Math.PI;
+  const aT = phi + al, kx = L1 * Math.sin(rad(aT)), ky = L1 * Math.cos(rad(aT));
+  return [aT, Math.atan2(v[0] - kx, v[1] - ky) * 180 / Math.PI];
+}
+export function solveLegs(c, P) {
+  const hip = [0, -250];
+  if (P.feet) return { knees: null, bob: P.bob, xShift: P.shift || 0 };
+  let knees = kneesOf(P);
+  if (!knees) return { knees: null, bob: 0, xShift: 0 };
+  knees = knees.map((k) => k.slice());
+  const L = rad(P.lean || 0), co = Math.cos(L), si = Math.sin(L), hipP = [[hip[0] - 8, hip[1]], [hip[0] + 8, hip[1]]];
+  const rot = ([px, py]) => { const dx = px - hip[0], dy = py - hip[1]; return [dx * co - dy * si, dx * si + dy * co]; };   // body → stage offset from the hip pivot
+  const unrot = ([dx, dy]) => [dx * co + dy * si, -dx * si + dy * co];
+  const ank = knees.map(([aT, aS], i) => rot(legPoints(hipP[i], aT, aS).ankle));
+  let xShift = 0;
+  if (P.plant) xShift = PLANT_REF[P.plant] - ank[P.plant === 'far' ? 0 : 1][0];
+  if (P.plant || P.weight) {   // a stance: both boots flat on the floor, at their authored x
+    const fy = Math.max(ank[0][1], ank[1][1]), tgt = ank.map((a) => [a[0], fy]);
+    const dx = P.weight || 0, hs = hipP.map(rot);
+    let dy = 0;
+    tgt.forEach((a, i) => { const ax = a[0] - hs[i][0] - dx, need = Math.sqrt(Math.max(0, LEG_REACH ** 2 - ax * ax)); dy = Math.max(dy, a[1] - hs[i][1] - need); });
+    knees = knees.map(([, , toe], i) => [...ikAngles(unrot([tgt[i][0] - hs[i][0] - dx, tgt[i][1] - hs[i][1] - dy])), toe]);
+    xShift += dx;
+  }
+  const toStage = (p) => hip[1] + rot(p)[1];
+  let low = -Infinity;
+  knees.forEach(([aT, aS, toe], i) => {   // the boot is drawn counter-rotated by the lean: in stage it turns by the toe angle only
+    const { knee, ankle } = legPoints(hipP[i], aT, aS), tr = rad(toe), ay = toStage(ankle);
+    low = Math.max(low, toStage(knee) + KNEE.knee, ay + 22 * Math.sin(tr) + 30 * Math.cos(tr), ay - 58 * Math.sin(tr) + 30 * Math.cos(tr));
+  });
+  // falling and lying down: the torso and head can reach the floor before the legs (continuous in lean);
+  // the hem corners count only once the body is nearly flat (a kneeling hem is clamped to the floor instead)
+  const w0 = c.build === 'broad' ? 1.22 : c.build === 'slim' ? 0.92 : 1, hm = P.hem ?? -110;
+  for (const pt of [[-48 * w0, -420], [50 * w0, -420], [-34 * w0, -490], [38 * w0, -490], [0, -640], [-66, -580], [78, -570]]) low = Math.max(low, toStage(pt));
+  if (Math.abs(P.lean || 0) > 60) for (const pt of [[-86 * w0, hm], [90 * w0, hm]]) low = Math.max(low, toStage(pt));
+  let bob = -low - (P.air || 0);   // stage floor is y = 0; a jump lifts the whole puppet
+  if (P.seatY != null) bob = P.seatY - (hip[1] + 24);   // sitting on a seat: the seat carries the hips, not the feet
+  return { knees, bob, xShift };
+}
+
+// Secondary motion: beards, hat tails, sleeve cuffs, robe hems and held weapons follow their anchor point
+// through a damped spring, so they trail a moment behind the body and settle when it stops. Restrained:
+// every channel is soft-clamped to a few degrees / units, so the puppets stay carved pieces, not cloth.
+export const SECONDARY = {
+  beard: { f: 1.5, z: 0.42, gain: 0.32, max: 7 },     // degrees, swings from the chin
+  hat: { f: 1.7, z: 0.38, gain: 0.36, max: 9 },        // degrees: ribbons, scarf tail, plume, crown strings
+  sleeve: { f: 2.2, z: 0.36, gain: 0.24, max: 12 },   // units the wide cuff trails sideways
+  hem: { f: 2.0, z: 0.5, gain: 0.26, max: 8 },         // units the robe hem shears back
+  weapon: { f: 3.2, z: 0.6, gain: 0.3, max: 4 },      // degrees the shaft lags in the grip
+};
+const soft = (v, m) => m * Math.tanh(v / m);
+function follow(series, dt, f, z) {   // spring follower started at rest; returns follower − current
+  const w = 2 * Math.PI * f; let x = series[0], v = 0;
+  for (let i = 1; i < series.length; i++) { const a = w * w * (series[i] - x) - 2 * z * w * v; v += a * dt; x += v * dt; }
+  return x - series[series.length - 1];
+}
+// Anchor points of a pose in stage orientation (puppet units, relative to the root; + x = facing direction).
+export function anchors(c, P) {
+  const { bob, xShift } = solveLegs(c, P), L = rad(P.lean || 0), co = Math.cos(L), si = Math.sin(L);
+  const S = ([px, py]) => { const dx = px, dy = py + 250; return [xShift + dx * co - dy * si, -250 + dx * si + dy * co + bob]; };
+  const hd = (p) => { const a = rad(P.head || 0), q = [p[0] * 1.22, p[1] * 1.22]; return [q[0] * Math.cos(a) - q[1] * Math.sin(a), -500 + q[0] * Math.sin(a) + q[1] * Math.cos(a)]; };
+  const arms = [[-6, -470], [10, -470]].map((sh, i) => armPts(c, sh, P.arms[2 * i], P.arms[2 * i + 1]).hand);
+  return { hip: S([0, -250]), chin: S(hd([24, -26])), crown: S(hd([-40, -90])), hands: arms.map(S), headAng: (P.head || 0) + (P.lean || 0), lean: P.lean || 0, fore: [P.arms[0] + P.arms[1], P.arms[2] + P.arms[3]] };
+}
+// sample(t) → { x: root x (stage px), scale: stage px per puppet unit (s × height), pose, flip }.
+// Returns the `sec` object for puppet(c, { sec }).
+export function secondary(c, sample, t, { win = 1.4, dt = 1 / 60, holdAng = c.weaponAng ?? 0 } = {}) {
+  const n = Math.round(win / dt), keys = ['hipX', 'chinX', 'crownX', 'crownY', 'h0x', 'h0y', 'h1x', 'h1y', 'head'], ser = Object.fromEntries(keys.map((k) => [k, []]));
+  let A, P;
+  for (let i = 0; i <= n; i++) {
+    const S = sample(t - win + i * dt), fw = S.flip ? -1 : 1, rx = fw * S.x / S.scale, ry = (S.y || 0) / S.scale;
+    P = typeof S.pose === 'string' ? POSES[S.pose] : S.pose; A = anchors(c, P);
+    ser.hipX.push(rx + A.hip[0]); ser.chinX.push(rx + A.chin[0]); ser.crownX.push(rx + A.crown[0]); ser.crownY.push(ry + A.crown[1]);
+    ser.h0x.push(rx + A.hands[0][0]); ser.h0y.push(ry + A.hands[0][1]); ser.h1x.push(rx + A.hands[1][0]); ser.h1y.push(ry + A.hands[1][1]); ser.head.push(A.headAng);
+  }
+  const C = SECONDARY, fl = (k, ch) => follow(ser[k], dt, C[ch].f, C[ch].z);
+  const L = rad(A.lean);
+  const toBody = ([dx, dy]) => [dx * Math.cos(L) + dy * Math.sin(L), -dx * Math.sin(L) + dy * Math.cos(L)];
+  const sleeve = [0, 1].map((i) => {   // cuff offset along the forearm's local x
+    const d = toBody([fl(`h${i}x`, 'sleeve'), fl(`h${i}y`, 'sleeve')]), a = rad(A.fore[i]);
+    return soft(C.sleeve.gain * (d[0] * Math.cos(a) - d[1] * Math.sin(a)), C.sleeve.max);
+  });
+  const wd = toBody([fl('h1x', 'weapon'), fl('h1y', 'weapon')]), wa = rad(holdAng);
+  return {
+    beard: soft(-C.beard.gain * fl('chinX', 'beard') * 0.72 + 0.5 * fl('head', 'beard'), C.beard.max),
+    hat: soft(-C.hat.gain * fl('crownX', 'hat') * 0.72 - C.hat.gain * 0.5 * fl('crownY', 'hat') + 0.5 * fl('head', 'hat'), C.hat.max),
+    sleeve, hem: soft(C.hem.gain * fl('hipX', 'hem'), C.hem.max),
+    weapon: soft(C.weapon.gain * (wd[0] * Math.cos(wa) + wd[1] * Math.sin(wa)) * 0.38, C.weapon.max),
+  };
+}
+
 // Stage mode. 'cinematic' (default): no control rods anywhere; joints, rivets and mechanical
 // connections stay. 'theater': rods visible (intros, special sequences, behind the scenes).
 export const STAGE = { mode: 'cinematic' };
@@ -401,58 +565,48 @@ const ROD_ = (x1, y1, x2, y2) => `<g class="rod"><line x1="${x1}" y1="${y1}" x2=
 
 // The puppet. o: { x, y (feet), s, pose (name or object), flip, rods (default true), shadow, hold, holdAng, dim }
 export function puppet(c, o = {}) {
-  const { x = 0, y = 0, s = 1, flip = false, rods = true, shadow = true, hold = c.weapon, holdAng = c.weaponAng ?? 0, dim = 0 } = o;
-  const P = typeof o.pose === 'string' ? POSES[o.pose] : (o.pose || POSES.stand);
+  const { x = 0, y = 0, s = 1, flip = false, rods = true, shadow = true, hold = c.weapon, holdAng = c.weaponAng ?? 0, dim = 0, sec = {} } = o;
+  const P0 = typeof o.pose === 'string' ? POSES[o.pose] : (o.pose || POSES.stand);
+  const P = o.limits === false ? P0 : limitPose(P0);   // joint limits (safety net; the gates keep authored poses inside)
   const H = c.height || 1;
   const [fa1, fa2, na1, na2] = P.arms;
   const neck = [0, -500];
   const shF = [-6, -470], shN = [10, -470];
-  const farArm = arm(c, shF, fa1, fa2, false), nearArm = arm(c, shN, na1, na2, true);
+  const slv = sec.sleeve || [0, 0];
+  const farArm = arm(c, shF, fa1, fa2, false, slv[0]), nearArm = arm(c, shN, na1, na2, true, slv[1]);
   const hip = [0, -250];
   let g = '';
   // far side: arm, leg
   g += farArm.svg;
-  let bob = P.feet ? P.bob : 0;
-  // jointed legs (every pose without IK feet): drop the body until the lowest knee / boot sole is on the floor
-  const knees = !P.feet && !P.seated ? (P.knees || P.legs.map((a) => [a, a, 0])) : null;
+  // legs: jointed (plant / weight / floor contact solved in solveLegs) or IK feet locked to their stage x
+  const { knees, bob, xShift } = solveLegs(c, P);
+  let ankles = null;
   if (knees) {
-    const L = rad(P.lean || 0), co = Math.cos(L), si = Math.sin(L), hipP = [[hip[0] - 8, hip[1]], [hip[0] + 8, hip[1]]];
-    const toStage = ([px, py]) => { const dx = px - hip[0], dy = py - hip[1]; return hip[1] + dx * si + dy * co; };   // y after the lean (rotation about the hip)
-    let low = -Infinity;
-    knees.forEach(([aT, aS, toe], i) => {
-      const { knee, ankle } = legPoints(hipP[i], aT, aS), tr = rad(toe);
-      low = Math.max(low, toStage(knee) + KNEE.knee, toStage(ankle) + KNEE.boot * Math.cos(tr), toStage([ankle[0] + 58 * Math.cos(tr), ankle[1] + 30 * Math.cos(tr) - 58 * Math.sin(tr)]));
-    });
-    // falling and lying down: the torso and head can reach the floor before the legs (continuous in lean);
-    // the hem corners count only once the body is nearly flat (a kneeling hem is clamped to the floor instead)
-    const w0 = c.build === 'broad' ? 1.22 : c.build === 'slim' ? 0.92 : 1, hm = P.hem ?? -110;
-    for (const pt of [[-48 * w0, -420], [50 * w0, -420], [-34 * w0, -490], [38 * w0, -490], [0, -640], [-66, -580], [78, -570]]) low = Math.max(low, toStage(pt));
-    if (Math.abs(P.lean || 0) > 60) for (const pt of [[-86 * w0, hm], [90 * w0, hm]]) low = Math.max(low, toStage(pt));
-    bob = -low - (P.air || 0);   // stage floor is y = 0; a jump lifts the whole puppet
-    if (P.seatY != null) bob = P.seatY - (hip[1] + 24);   // sitting on a seat: the seat carries the hips, not the feet
-  }
-  if (knees) g += fkLeg(c, [hip[0] - 8, hip[1]], knees[0][0], knees[0][1], knees[0][2] + (P.lean || 0), false) + fkLeg(c, [hip[0] + 8, hip[1]], knees[1][0], knees[1][1], knees[1][2] + (P.lean || 0), true);
-  else if (P.feet) {
-    // ankle targets are in stage coords (ground = 0); bring them into the leaned, bobbed body frame
+    g += fkLeg(c, [hip[0] - 8, hip[1]], knees[0][0], knees[0][1], knees[0][2] + (P.lean || 0), false) + fkLeg(c, [hip[0] + 8, hip[1]], knees[1][0], knees[1][1], knees[1][2] + (P.lean || 0), true);
+    ankles = knees.map(([aT, aS], i) => legPoints([hip[0] + (i ? 8 : -8), hip[1]], aT, aS).ankle);
+  } else if (P.feet) {
+    // ankle targets are in stage coords (ground = 0, x from the root); bring them into the shifted, leaned, bobbed body frame
     const L = rad(P.lean || 0), co = Math.cos(L), si = Math.sin(L);
-    const local = ([fx, fy]) => { const x = fx, y = fy + LEG.ankleY - bob - hip[1]; return [hip[0] + x * co + y * si, hip[1] - x * si + y * co]; };
-    g += ikLeg(c, [hip[0] - 8, hip[1]], local(P.feet[0]), P.toe[0] + (P.lean || 0), false) + ikLeg(c, [hip[0] + 8, hip[1]], local(P.feet[1]), P.toe[1] + (P.lean || 0), true);
+    const local = ([fx, fy]) => { const x = fx - xShift, y = fy + LEG.ankleY - bob - hip[1]; return [hip[0] + x * co + y * si, hip[1] - x * si + y * co]; };
+    const lf = ikLeg(c, [hip[0] - 8, hip[1]], local(P.feet[0]), P.toe[0] + (P.lean || 0), false), ln = ikLeg(c, [hip[0] + 8, hip[1]], local(P.feet[1]), P.toe[1] + (P.lean || 0), true);
+    g += lf.svg + ln.svg; ankles = [lf.ankle, ln.ankle];
   }
   // robe / armor torso
   const w = c.build === 'broad' ? 1.22 : c.build === 'slim' ? 0.92 : 1;
   const floorY = -bob - 6;   // the stage floor in the body frame (lean ignored: hems are short)
   const hem = Math.min(P.hem ?? (P.seated ? -120 : (c.hem ?? -110)), knees && Math.abs(P.lean || 0) <= 60 && !P.air ? floorY : Infinity);
+  const hs = sec.hem || 0;   // secondary motion: the hem trails the hips
   const lapA = knees ? knees[1][0] : 0;   // near thigh forward → robe drapes over it
-  const torso = `M ${-34 * w},-490 L ${38 * w},-490 Q ${52 * w},-470 ${50 * w},-420 L ${46 * w},-330 L ${90 * w},${hem} L ${-86 * w},${hem} L ${-44 * w},-330 L ${-48 * w},-420 Q ${-50 * w},-470 ${-34 * w},-490 Z`;
+  const torso = `M ${-34 * w},-490 L ${38 * w},-490 Q ${52 * w},-470 ${50 * w},-420 L ${46 * w},-330 L ${(90 * w + hs).toFixed(2)},${hem} L ${(-86 * w + hs).toFixed(2)},${hem} L ${-44 * w},-330 L ${-48 * w},-420 Q ${-50 * w},-470 ${-34 * w},-490 Z`;
   g += panel(torso, c.robe, c.pattern);
   if (c.armor) g += panel(`M ${-44 * w},-470 L ${48 * w},-470 L ${56 * w},-280 L ${-54 * w},-280 Z`, c.armor, 'scales');
   if (c.cloak) g += panel(`M ${-44 * w},-488 C ${-110 * w},-400 ${-130 * w},-200 ${-120 * w},${hem + 30} L ${-70 * w},${hem} L ${-62 * w},-330 Z`, c.cloak, 'clouds');
   g += `<path d="M -6,-488 L ${40 * w},-330" stroke="${INK}" stroke-width="4"/><path d="M -2,-488 L ${44 * w},-332" stroke="${c.trim || GOLD}" stroke-width="3" opacity=".8"/>`; // crossed lapel
   if (c.sash) g += panel(`M ${-46 * w},-344 L ${48 * w},-344 L ${50 * w},-314 L ${-50 * w},-314 Z`, c.sash, null, { line: 3 }) + panel(`M ${10 * w},-316 L ${26 * w},-316 L ${30 * w},-220 L ${8 * w},-230 Z`, c.sash, null, { line: 3 });
-  g += band(-84 * w, hem - 44, 88 * w, hem - 44, 36, c.trim || GOLD, 'fret');
+  g += band(-84 * w + hs * 0.85, hem - 44, 88 * w + hs * 0.85, hem - 44, 36, c.trim || GOLD, 'fret');
   if (!c.armor) g += medallion(6 * w, -400, 30, shadeHex(c.robe, 0.82), c.medallion || 'ruyi');
   else g += medallion(2 * w, -390, 26, c.trim || GOLD, 'coins');
-  g += `<path d="M ${-20 * w},-310 L ${-34 * w},${hem - 44}" stroke="${INK}" stroke-width="2.5" opacity=".7"/>`;
+  g += `<path d="M ${-20 * w},-310 L ${(-34 * w + hs * 0.8).toFixed(2)},${hem - 44}" stroke="${INK}" stroke-width="2.5" opacity=".7"/>`;
   if (knees && lapA > 35) {   // the skirt follows the near thigh: a panel from the waist along the thigh to the knee
     const kp = legPoints([hip[0] + 8, hip[1]], knees[1][0], knees[1][1]).knee, ux = Math.sin(rad(lapA)), uy = Math.cos(rad(lapA)), nx = uy, ny = -ux;
     const a1 = [-44 * w, -300], a2 = [kp[0] + ux * 26 + nx * 34, kp[1] + uy * 26 + ny * 34], a3 = [kp[0] + ux * 26 - nx * 40, kp[1] + uy * 26 - ny * 40], a4 = [-50 * w, Math.min(-212, floorY)];
@@ -463,9 +617,9 @@ export function puppet(c, o = {}) {
   if (P.seated) g += panel(`M ${-70 * w},${hem} L ${110 * w},${hem} L ${110 * w},${hem + 40} L ${-70 * w},${hem + 40} Z`, c.robe, c.pattern) + leg(c, [70, hem + 20], -90, true);
   g += rivet(0, -250, 6);
   // head
-  g += `<g transform="translate(${neck[0]},${neck[1]}) rotate(${P.head}) scale(1.22)">${head(c)}</g>` + rivet(0, -500, 5);
+  g += `<g transform="translate(${neck[0]},${neck[1]}) rotate(${P.head}) scale(1.22)">${head(c, sec)}</g>` + rivet(0, -500, 5);
   // near arm and held weapon
-  const wpn = hold ? weapon(hold, nearArm.hand, holdAng + (hold === 'cup' ? 0 : 0)) : '';
+  const wpn = hold ? weapon(hold, nearArm.hand, holdAng + (hold === 'cup' ? 0 : sec.weapon || 0)) : '';
   if (hold && c.weaponBehind) g = wpn + g;
   g += nearArm.svg;
   if (hold && !c.weaponBehind) g += wpn;
@@ -476,16 +630,16 @@ export function puppet(c, o = {}) {
     r += ROD(nearArm.hand[0], nearArm.hand[1], nearArm.hand[0] + 60, 900);
     r += ROD(farArm.hand[0], farArm.hand[1], farArm.hand[0] - 30, 900);
   }
-  const body = `<g transform="translate(0,${bob}) rotate(${P.lean || 0},0,-250)">${g}</g>`;
+  const body = `<g transform="translate(${xShift.toFixed(2)},${bob}) rotate(${P.lean || 0},0,-250)">${g}</g>`;
   if (o.out) {
     const L = rad(P.lean || 0), co = Math.cos(L), si = Math.sin(L), fx = (flip ? -1 : 1) * s * H, fy = s * H;
-    const W = ([px, py]) => { const dx = px, dy = py + 250; return [x + fx * (dx * co - dy * si), y + fy * (dx * si + dy * co - 250 + bob)]; };
+    const W = ([px, py]) => { const dx = px, dy = py + 250; return [x + fx * (dx * co - dy * si + xShift), y + fy * (dx * si + dy * co - 250 + bob)]; };
     // face: centre and radius of the carved face panel (head frame scale 1.22, turned by P.head) for the
     // occlusion and recognisability gates; weapon: grip (= hand), tip and butt for the attachment gate
     const hr = (p) => { const a = rad(P.head || 0), q = [p[0] * 1.22, p[1] * 1.22]; return [neck[0] + q[0] * Math.cos(a) - q[1] * Math.sin(a), neck[1] + q[0] * Math.sin(a) + q[1] * Math.cos(a)]; };
     const wp = (p) => { const a = rad(holdAng), q = [p[0] * 0.85, p[1] * 0.85]; return [nearArm.hand[0] + q[0] * Math.cos(a) - q[1] * Math.sin(a), nearArm.hand[1] + q[0] * Math.sin(a) + q[1] * Math.cos(a)]; };
     const reach = WEAPON_REACH[hold];
-    Object.assign(o.out, { nearHand: W(nearArm.hand), farHand: W(farArm.hand), neck: W(neck), hip: W(hip), face: { c: W(hr([3, -59])), r: 52 * 1.22 * s * H }, scale: s * H,
+    Object.assign(o.out, { ankles: ankles ? ankles.map(W) : null, pose: P, nearHand: W(nearArm.hand), farHand: W(farArm.hand), neck: W(neck), hip: W(hip), face: { c: W(hr([3, -59])), r: 52 * 1.22 * s * H }, scale: s * H,
       weapon: hold && reach ? { kind: hold, grip: W(nearArm.hand), tip: W(wp([0, reach[0]])), butt: W(wp([0, reach[1]])) } : null });
   }
   const sh = shadow ? `<g transform="translate(9,6)" opacity=".2" filter="url(#blur6)"><g style="filter:brightness(0)">${body}</g></g>` : '';

@@ -1,6 +1,7 @@
 // Motion gates for every rig (motion-physics.md): measured over a full eased journey, never eyeballed.
 //   node lantern/gates.mjs            → table of all rigs; exit code 1 if any gate fails
-import { walkDistance, walkPose, GAITS, GAIT_ORDER, LEG, CAST } from './lantern.mjs';
+import { walkDistance, walkPose, GAITS, GAIT_ORDER, LEG, CAST, POSES, jointViolations, secondary, SECONDARY, puppet } from './lantern.mjs';
+import { walk, WALK_DUR, poseFlow } from './scenes.mjs';
 import { horse, carriage, CART_TYPES, ANIMALS } from './mount.mjs';
 
 const FPS = 30, DUR = 7, DIST = 2400;
@@ -100,7 +101,8 @@ function humanGait(k) {
   let prev = null;
   for (let d = 0; d <= 6 * S; d += 0.5) {
     const P = walkPose(d, k), hipH = LEG.ankleY - LEG.hipY - P.bob;
-    P.feet.forEach(([fx, fy]) => { R.over = Math.max(R.over, Math.hypot(fx, hipH + fy) - REACH_H); });
+    const L = P.lean * Math.PI / 180;
+    P.feet.forEach(([fx, fy], i) => { const px = (i ? 8 : -8) * Math.cos(L), py = (i ? 8 : -8) * Math.sin(L); R.over = Math.max(R.over, Math.hypot(fx - (P.shift || 0) - px, hipH + fy - py) - REACH_H); });   // from each leg's own (shifted, leaned) hip
     if (prev != null) R.pop = Math.max(R.pop, Math.abs(P.bob - prev) / 0.5);
     prev = P.bob; R.n++; if (P.air) R.air++;
   }
@@ -116,5 +118,72 @@ function humanGait(k) {
 }
 console.log('');
 for (const k of GAIT_ORDER) ok = humanGait(k) && ok;
+
+// Puppet physics:
+//  - joint limits: every authored pose, for every cast member, and every gait frame stays inside
+//    JOINT_LIMITS with no forearm crossing the trunk (puppet() also clamps as a safety net)
+//  - foot lock (rendered): in the walk test every planted ankle keeps its stage position (≤ 0.5 px) until
+//    it lifts; in the pose flow the planted (far) foot stays put while Guan Yu steps into guard and lunge
+//  - weight transfer: walking hips lean over the loaded foot (hip speed varies ≤ 25% at cruise); in the
+//    lunge the hips sit nearer the front foot (≥ 55% of the way from the back foot)
+//  - secondary motion: every channel inside its clamp, and settled (≤ 0.3) once the body has stopped
+console.log('');
+{
+  let n = 0, worst = '';
+  for (const c of Object.values(CAST)) for (const [k, P] of Object.entries(POSES)) { const v = jointViolations(P, c); if (v.length) { n++; worst ||= `${c.name} ${k} ${v[0].joint}`; } }
+  for (const c of Object.values(CAST)) for (const g of GAIT_ORDER) for (let d = 0; d < 4 * GAITS[g].stride; d += 2) { const v = jointViolations(walkPose(d, g), c); if (v.length) { n++; worst ||= `${c.name} ${g} ${v[0].joint}`; break; } }
+  console.log(`${n ? 'FAIL' : 'PASS'}  ${'joint limits'.padEnd(26)} ${Object.keys(POSES).length} poses × ${Object.keys(CAST).length} cast + ${GAIT_ORDER.length} gaits · violations ${n}${n ? '  ← ' + worst : ''}`);
+  ok = !n && ok;
+}
+{
+  // rendered foot lock, walk test
+  const track = {}; let drift = 0, stances = 0;
+  for (let f = 0; f <= WALK_DUR * FPS; f++) {
+    const out = {}; walk(f / FPS, {}, { out });
+    for (const [who, O] of Object.entries(out)) {
+      const F = O.pose._F || []; track[who] ||= [null, null];
+      F.forEach((ft, i) => {
+        if (ft.stance) { const a = O.ankles[i]; if (!track[who][i]) { track[who][i] = a; stances++; } else drift = Math.max(drift, Math.hypot(a[0] - track[who][i][0], a[1] - track[who][i][1])); }
+        else track[who][i] = null;
+      });
+    }
+  }
+  // planted foot through Guan Yu's stand → guard → lunge blends (t 6.4 – 10.4)
+  let pd = 0, ref = null, ratio = 1;
+  for (let t = 6.4; t <= 10.4; t += 1 / FPS) {
+    const out = {}; poseFlow(t, { out }); const O = out['Guan Yu'], a = O.ankles[0];
+    if (!ref) ref = a; else pd = Math.max(pd, Math.abs(a[0] - ref[0]), Math.abs(a[1] - ref[1]));
+  }
+  { const out = {}; puppet(CAST.guanYu, { pose: 'lunge', out: (out.o = {}) }); const [b, f] = out.o.ankles, h = out.o.hip; ratio = (h[0] - b[0]) / (f[0] - b[0]); }
+  const fails = [];
+  if (drift > 0.5) fails.push('walk foot drift');
+  if (pd > 0.5) fails.push('planted foot drift');
+  if (ratio < 0.55) fails.push('lunge weight');
+  console.log(`${fails.length ? 'FAIL' : 'PASS'}  ${'foot lock + weight'.padEnd(26)} walk: ${stances} stances, max drift ${drift.toFixed(3)} px · pose flow planted foot drift ${pd.toFixed(3)} px · lunge hips ${(ratio * 100).toFixed(0)}% toward the front foot${fails.length ? '  ← ' + fails.join(', ') : ''}`);
+  ok = !fails.length && ok;
+}
+{
+  // weight transfer while walking: hip speed variation at cruise
+  const g = 'walk', S = GAITS[g].stride; let mn = Infinity, mx = -Infinity;
+  for (let d = 4 * S; d < 6 * S; d += 1) { const v = (d + 1 + walkPose(d + 1, g).shift) - (d + walkPose(d, g).shift); mn = Math.min(mn, v); mx = Math.max(mx, v); }
+  const surge = Math.max(1 - mn, mx - 1);
+  // secondary motion on Guan Yu in the walk test: limits during the walk, settled after the stop
+  const c = CAST.guanYu, k = 0.62 * c.height, Dw = (tt) => walkDistance(tt - 0.45, { dur: 4.8, dist: 1040 / k, gait: 'stride' });
+  const smp = (tt) => ({ x: k * Dw(tt), scale: k, pose: walkPose(Dw(tt), 'stride') });
+  let peak = { beard: 0, hat: 0, sleeve: 0, hem: 0, weapon: 0 }, rest = 0, over = '';
+  for (let t = 0.2; t <= 8; t += 0.1) {
+    const q = secondary(c, smp, t);
+    const v = { beard: q.beard, hat: q.hat, sleeve: Math.max(...q.sleeve.map(Math.abs)), hem: q.hem, weapon: q.weapon };
+    for (const ch in v) { peak[ch] = Math.max(peak[ch], Math.abs(v[ch])); if (Math.abs(v[ch]) > SECONDARY[ch].max) over = ch; }
+    if (t > 6.9) rest = Math.max(rest, ...Object.values(v).map(Math.abs));
+  }
+  const fails = [];
+  if (surge > 0.25) fails.push('surge');
+  if (over) fails.push(over + ' over clamp');
+  if (rest > 0.3) fails.push('not settled');
+  if (peak.beard < 0.5 || peak.hem < 0.5) fails.push('no secondary response');
+  console.log(`${fails.length ? 'FAIL' : 'PASS'}  ${'weight + secondary'.padEnd(26)} walk hip speed ±${(surge * 100).toFixed(0)}% · peaks: beard ${peak.beard.toFixed(1)}° hat ${peak.hat.toFixed(1)}° sleeve ${peak.sleeve.toFixed(1)} hem ${peak.hem.toFixed(1)} weapon ${peak.weapon.toFixed(1)}° · at rest ${rest.toFixed(2)}${fails.length ? '  ← ' + fails.join(', ') : ''}`);
+  ok = !fails.length && ok;
+}
 console.log(ok ? '\nAll gates pass.' : '\nSome gates FAIL.');
 if (!ok) process.exitCode = 1;

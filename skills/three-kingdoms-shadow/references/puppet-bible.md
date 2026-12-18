@@ -170,6 +170,9 @@ All are built on the jointed knee. Hand positions for new poses can be solved wi
 | Lying | `fallen` | On the back (lean −90): the dead and the defeated |
 | | `prone` | Face down, arms out (lean 90) |
 
+Stances that step (`fightReady`, `lunge`) carry `plant: 'far'` (the back boot never moves) and `weight`
+(how far the hips go toward the front foot). Every pose stays inside the joint limits in `motion-physics.md`.
+
 Lying poses rest on the torso and head (the lowest point of the whole puppet goes to the floor), so a
 blend from `stagger` to `fallen` lowers the body through the fall. Use a gravity ease (k²) for falls and
 the rod ease for everything else.
